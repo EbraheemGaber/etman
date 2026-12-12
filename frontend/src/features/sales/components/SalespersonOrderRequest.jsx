@@ -339,7 +339,7 @@ export const SalespersonOrderRequest=()=>{
                     px:2,
                     borderRadius:4,
                     color:'#fff',
-                    background:'linear-gradient(120deg,#7f171b 0%,#c62828 55%,#ef6c00 100%)'
+                    background:'linear-gradient(120deg,#6f1427 0%,#b21e35 60%,#7f1428 100%)'
                   }}
                 >
                   <motion.div
@@ -380,7 +380,7 @@ export const SalespersonOrderRequest=()=>{
                         px:4,
                         py:1.25,
                         borderRadius:50,
-                        color:'#8e1b1b',
+                        color:'#003049',
                         bgcolor:'#fff',
                         fontWeight:800,
                         boxShadow:'0 8px 24px rgba(70,0,0,.24)',

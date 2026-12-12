@@ -17,12 +17,14 @@ import { AdminStatisticsPage } from './pages/AdminStatisticsPage';
 import { CategoryProductsPage } from './pages/CategoryProductsPage';
 import { AdminSalesRequestsPage } from './pages/AdminSalesRequestsPage';
 import { AdminSalespeoplePage } from './pages/AdminSalespeoplePage';
+import { AdminAccountsPage } from './pages/AdminAccountsPage';
 import { AdminArchivePage } from './pages/AdminArchivePage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { WhatsAppFloatButton } from './components/WhatsAppFloatButton';
 import { queryClient } from './config/queryClient';
 import { Footer } from './features/footer/Footer';
 import { RealtimeOrderEvents } from './features/realtime/RealtimeOrderEvents';
+import { SiteLoadingSkeleton } from './components/LoadingSkeletons';
 
 function AppLayout() {
   const location = useLocation();
@@ -84,6 +86,7 @@ function App() {
             <Route path='/admin/statistics' element={<Protected><AdminStatisticsPage/></Protected>}/>
             <Route path='/admin/sales-requests' element={<Protected><AdminSalesRequestsPage/></Protected>}/>
             <Route path='/admin/salespeople' element={<Protected><AdminSalespeoplePage/></Protected>}/>
+            <Route path='/admin/accounts' element={<Protected><AdminAccountsPage/></Protected>}/>
             <Route path='*' element={<Navigate to={'/admin/orders'}/>}/>
             </>
           ):(
@@ -111,7 +114,7 @@ function App() {
   return (
     <>
       <QueryClientProvider client={queryClient}>
-        {isAuthChecked && <RouterProvider router={routes}/>}
+        {isAuthChecked ? <RouterProvider router={routes}/> : <SiteLoadingSkeleton/>}
       </QueryClientProvider>
     </>
   );

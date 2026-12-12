@@ -17,12 +17,11 @@ import { ITEMS_PER_PAGE } from '../../../constants'
 import {createWishlistItemAsync, deleteWishlistItemByIdAsync, resetWishlistItemAddStatus, resetWishlistItemDeleteStatus, selectWishlistItemAddStatus, selectWishlistItemDeleteStatus, selectWishlistItems} from '../../wishlist/WishlistSlice'
 import {selectLoggedInUser} from '../../auth/AuthSlice'
 import {toast} from 'react-toastify'
-import {loadingAnimation} from '../../../assets'
 import { resetCartItemAddStatus, selectCartItemAddStatus } from '../../cart/CartSlice'
 import { motion } from 'framer-motion'
 import ClearIcon from '@mui/icons-material/Clear';
-import Lottie from 'lottie-react'
 import { getCategoryParentId, getCategoryTreeIds } from '../../categories/categoryUtils'
+import { ProductGridSkeleton } from '../../../components/LoadingSkeletons'
 
 
 export const ProductList = ({categoryId}) => {
@@ -167,9 +166,9 @@ export const ProductList = ({categoryId}) => {
     {/* filters side bar */}
 
     {
-        productFetchStatus==='pending'?
-        <Stack width={is500?"35vh":'25rem'} height={'calc(100vh - 4rem)'} justifyContent={'center'} marginRight={'auto'} marginLeft={'auto'}>
-            <Lottie animationData={loadingAnimation}/>
+        productFetchStatus==='pending' || productFetchStatus==='idle'?
+        <Stack width="100%" maxWidth="xl" mx="auto" dir="rtl" py={2}>
+            <ProductGridSkeleton count={ITEMS_PER_PAGE}/>
         </Stack>
         :
         <>
@@ -242,7 +241,7 @@ export const ProductList = ({categoryId}) => {
                     >
                         {
                             products.map((product)=>(
-                                <ProductCard key={product._id} id={product._id} title={product.title} thumbnail={product.thumbnail} price={product.price} priceIsEstimate={product.priceIsEstimate} discountPercentage={product.discountPercentage} stockQuantity={product.stockQuantity} isUnlimitedStock={product.isUnlimitedStock} handleAddRemoveFromWishlist={handleAddRemoveFromWishlist} isGridCard />
+                                <ProductCard key={product._id} id={product._id} title={product.title} thumbnail={product.thumbnail} price={product.price} cartonPrice={product.cartonPrice} piecesPerCarton={product.piecesPerCarton} priceIsEstimate={product.priceIsEstimate} discountPercentage={product.discountPercentage} stockQuantity={product.stockQuantity} isUnlimitedStock={product.isUnlimitedStock} handleAddRemoveFromWishlist={handleAddRemoveFromWishlist} isGridCard />
                             ))
                         }
                     </Grid>

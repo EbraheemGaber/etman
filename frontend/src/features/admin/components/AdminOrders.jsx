@@ -13,7 +13,6 @@ import {
   Avatar,
   Button,
   Chip,
-  CircularProgress,
   Collapse,
   IconButton,
   Paper,
@@ -30,6 +29,10 @@ import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown'
 import { toast } from 'react-toastify'
 import { noOrdersAnimation } from '../../../assets/index'
 import Lottie from 'lottie-react'
+import { getProductUnitPrice } from '../../products/productPricing'
+import { TableRowsSkeleton } from '../../../components/LoadingSkeletons'
+import { getSalespeople } from '../../sales/SalesApi'
+import { getSalespersonIds, isSalespersonOrder } from '../../sales/salesOrderUtils'
 
 const statusLabels={
   Pending:'قيد الانتظار',
@@ -52,9 +55,9 @@ const getStatusColor=(status)=>{
   if(status==='Dispatched') return {bgcolor:'#feed80',color:'#927b1e'}
   if(status==='Out for delivery') return {bgcolor:'#AACCFF',color:'#4793AA'}
   if(status==='Delivered') return {bgcolor:'#b3f5ca',color:'#548c6a'}
-  if(status==='Cancelled') return {bgcolor:'#ffebee',color:'#c62828'}
+  if(status==='Cancelled') return {bgcolor:'#fbe8eb',color:'#7f1428'}
   if(status==='Approved') return {bgcolor:'#e3f2fd',color:'#1565c0'}
-  if(status==='Rejected') return {bgcolor:'#ffebee',color:'#c62828'}
+  if(status==='Rejected') return {bgcolor:'#fbe8eb',color:'#7f1428'}
   return {bgcolor:'#f5f5f5',color:'text.primary'}
 }
 
@@ -74,14 +77,24 @@ export const AdminOrders=({archiveMode=false})=>{
   const fetchStatus=useSelector(selectOrderFetchStatus)
   const updateStatus=useSelector(selectOrderUpdateStatus)
   const [expandedId,setExpandedId]=useState('')
+  const [salespersonIds,setSalespersonIds]=useState(null)
+  const [salespeopleError,setSalespeopleError]=useState(false)
   const visibleOrders=orders.filter((order)=>(
-    archiveMode
-      ? archivedStatuses.includes(order.status)
-      : !archivedStatuses.includes(order.status)
+    salespersonIds!==null
+    && !isSalespersonOrder(order,salespersonIds)
+    && (archiveMode
+      ?archivedStatuses.includes(order.status)
+      :!archivedStatuses.includes(order.status))
   ))
 
   useEffect(()=>{
     dispatch(getAllOrdersAsync())
+    getSalespeople()
+      .then((salespeople)=>setSalespersonIds(getSalespersonIds(salespeople)))
+      .catch((error)=>{
+        console.error('Unable to load salesperson accounts for order routing:',error)
+        setSalespeopleError(true)
+      })
   },[dispatch])
 
   useEffect(()=>{
@@ -95,6 +108,7 @@ export const AdminOrders=({archiveMode=false})=>{
   const updateOrderStatus=async(order,status)=>{
     try{
       await dispatch(updateOrderByIdAsync({_id:order._id,status})).unwrap()
+      window.dispatchEvent(new Event('admin-notifications-changed'))
       toast.success('تم تحديث الحالة')
     }catch{
       toast.error('تعذر تحديث حالة الطلب')
@@ -106,9 +120,10 @@ export const AdminOrders=({archiveMode=false})=>{
       <Typography variant="h4" fontWeight={600}>
         {archiveMode?'أرشيف طلبات العملاء':'طلبات العملاء'}
       </Typography>
+      {salespeopleError && <Alert severity="error">{'تعذر تحميل حسابات المندوبين لتصنيف الطلبات.'}</Alert>}
       {fetchStatus==='rejected' && <Alert severity="error">{'تعذر تحميل طلبات العملاء.'}</Alert>}
-      {fetchStatus==='pending' ? (
-        <Stack alignItems="center" py={8}><CircularProgress/></Stack>
+      {(fetchStatus==='pending' || fetchStatus==='idle' || (salespersonIds===null && !salespeopleError)) ? (
+        <TableRowsSkeleton columns={8} rows={5}/>
       ) : visibleOrders.length ? (
         <TableContainer component={Paper} elevation={1} sx={{borderRadius:2,overflowX:'auto'}}>
           <Table size="small" dir="rtl" sx={{minWidth:900}} aria-label={'طلبات العملاء'}>
@@ -212,10 +227,10 @@ export const AdminOrders=({archiveMode=false})=>{
                                 >
                                   <Avatar src={entry.product?.thumbnail} variant="rounded" sx={{width:36,height:36}}/>
                                   <Typography variant="body2" sx={{flex:1}}>
-                                    {entry.product?.title || 'منتج'} × {entry.quantity}
+                                    {entry.product?.title || 'منتج'} × {entry.quantity} {entry.unit==='carton'?'كرتونة':'قطعة'}
                                   </Typography>
                                   <Typography variant="body2" color="text.secondary">
-                                    {formatCurrency((entry.product?.price || 0)*(entry.quantity || 1))}
+                                    {formatCurrency(getProductUnitPrice(entry.product,entry.unit)*(entry.quantity || 1))}
                                   </Typography>
                                 </Stack>
                               ))}

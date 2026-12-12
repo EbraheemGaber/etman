@@ -22,11 +22,13 @@ import {
 import {Link} from 'react-router-dom'
 import { addToCartAsync, resetCartItemAddStatus, selectCartItemAddStatus, selectCartItems } from '../../cart/CartSlice'
 import Lottie from 'lottie-react'
-import { loadingAnimation, noOrdersAnimation } from '../../../assets'
+import { noOrdersAnimation } from '../../../assets'
 import { toast } from 'react-toastify'
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown'
 import {motion} from 'framer-motion'
+import { getProductUnitPrice } from '../../products/productPricing'
+import { TableRowsSkeleton } from '../../../components/LoadingSkeletons'
 
 const formatOrderDate=(value)=>{
     const date=new Date(value)
@@ -108,8 +110,8 @@ export const UserOrders = () => {
     },[])
 
 
-    const handleAddToCart=(product)=>{
-        const item={user:loggedInUser._id,product:product._id,quantity:1}
+    const handleAddToCart=(product,unit='piece')=>{
+        const item={user:loggedInUser._id,product:product._id,quantity:1,unit}
         dispatch(addToCartAsync(item))
     }
 
@@ -125,12 +127,12 @@ export const UserOrders = () => {
         sx={{fontFamily:'Cairo, Tahoma, sans-serif','& *:not(svg)':{fontFamily:'Cairo, Tahoma, sans-serif'}}}
     >
         {
-            orderFetchStatus==='pending'?
-            <Stack width={is480?'auto':'25rem'} height={'calc(100vh - 4rem)'} justifyContent={'center'} alignItems={'center'}>
-                <Lottie animationData={loadingAnimation}/>
+            (orderFetchStatus==='pending' || orderFetchStatus==='idle')?
+            <Stack width="100%" maxWidth="42rem" minWidth={0} boxSizing="border-box" px={is480?0.5:3} pt={is480?2:3} pb={8}>
+                <TableRowsSkeleton columns={isSalesperson?4:6} rows={4}/>
             </Stack>
             :
-            <Stack width="100%" maxWidth="42rem" minWidth={0} boxSizing="border-box" px={is480?2:3} pt={is480?2:3} pb={8}>
+            <Stack width="100%" maxWidth="42rem" minWidth={0} boxSizing="border-box" px={is480?0.5:3} pt={is480?2:3} pb={8}>
                 
                 {/* heading and navigation */}
                 <Stack flexDirection={'row'} columnGap={1.5} alignItems="center" textAlign="right">
@@ -167,7 +169,36 @@ export const UserOrders = () => {
                                     WebkitOverflowScrolling:'touch'
                                 }}
                             >
-                                <Table size="small" sx={{minWidth:isSalesperson?540:620}} aria-label={"سجل الطلبات"}>
+                                <Table
+                                    size="small"
+                                    sx={{
+                                        width: '100%',
+                                        minWidth: { xs: '100%', sm: isSalesperson ? 540 : 620 },
+                                        tableLayout: { xs: 'fixed', sm: 'auto' },
+                                        '& .MuiTableCell-root': {
+                                            px: { xs: 0.5, sm: 2 },
+                                            fontSize: { xs: '0.68rem', sm: 'inherit' },
+                                            overflow: 'hidden',
+                                            textOverflow: 'ellipsis',
+                                        },
+                                        '& .MuiTableCell-root .MuiTypography-root': {
+                                            fontSize: { xs: '0.68rem', sm: 'inherit' },
+                                        },
+                                        '& .MuiTableCell-paddingCheckbox': {
+                                            width: { xs: 32, sm: 48 },
+                                            px: { xs: 0, sm: 1 },
+                                        },
+                                        '& .MuiChip-root': {
+                                            maxWidth: '100%',
+                                            height: { xs: 22, sm: 32 },
+                                            fontSize: { xs: '0.62rem', sm: 'inherit' },
+                                        },
+                                        '& .MuiChip-label': {
+                                            px: { xs: 0.5, sm: 1 },
+                                        },
+                                    }}
+                                    aria-label={"سجل الطلبات"}
+                                >
                                     <TableHead>
                                         <TableRow sx={{'& th':{color:'text.secondary',fontWeight:600,whiteSpace:'nowrap',borderBottom:'1px solid #e0e0e0'}}}>
                                             <TableCell padding="checkbox" />
@@ -188,7 +219,7 @@ export const UserOrders = () => {
                                                 Dispatched:{bgcolor:'#feed80',color:'#927b1e'},
                                                 'Out for delivery':{bgcolor:'#AACCFF',color:'#4793AA'},
                                                 Delivered:{bgcolor:'#b3f5ca',color:'#548c6a'},
-                                                Cancelled:{bgcolor:'#ffebee',color:'#c62828'}
+                                                Cancelled:{bgcolor:'#fbe8eb',color:'#7f1428'}
                                             }
 
                                             return (
@@ -261,7 +292,10 @@ export const UserOrders = () => {
                                                                     )}
                                                                     {orderItems.map((entry,index)=>{
                                                                         const product=entry.product || {}
-                                                                        const alreadyInCart=cartItems.some((cartItem)=>cartItem.product?._id===product._id)
+                                                                        const alreadyInCart=cartItems.some((cartItem)=>(
+                                                                            cartItem.product?._id===product._id
+                                                                            && (cartItem.unit || 'piece')===(entry.unit || 'piece')
+                                                                        ))
 
                                                                         return (
                                                                             <Stack
@@ -280,8 +314,8 @@ export const UserOrders = () => {
                                                                                     <Typography variant="body2" fontWeight={600}>{product.title || 'المنتج'}</Typography>
                                                                                     <Typography variant="caption" color="text.secondary">
                                                                                         {isSalesperson
-                                                                                            ?`الكمية: ${entry.quantity}`
-                                                                                            :`الكمية: ${entry.quantity} · ${formatCurrency(product.price)} للقطعة`}
+                                                                                            ?`الكمية: ${entry.quantity} ${entry.unit==='carton'?'كرتونة':'قطعة'}`
+                                                                                            :`الكمية: ${entry.quantity} ${entry.unit==='carton'?'كرتونة':'قطعة'} · ${formatCurrency(getProductUnitPrice(product,entry.unit))} ${entry.unit==='carton'?'للكرتونة':'للقطعة'}`}
                                                                                     </Typography>
                                                                                 </Stack>
                                                                                 {product._id && (
@@ -294,7 +328,7 @@ export const UserOrders = () => {
                                                                                                 {'موجود في السلة'}
                                                                                             </Button>
                                                                                         ) : (
-                                                                                            <Button size="small" variant="contained" onClick={()=>handleAddToCart(product)}>
+                                                                                            <Button size="small" variant="contained" onClick={()=>handleAddToCart(product,entry.unit || 'piece')}>
                                                                                                 {'اشترِ مرة أخرى'}
                                                                                             </Button>
                                                                                         )}

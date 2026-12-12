@@ -85,7 +85,7 @@ export const ReviewItem = ({id,username,userid,comment,rating,createdAt}) => {
                   <Button variant='outlined' size='small' onClick={()=>setEdit(false)} color='error'>{'إلغاء'}</Button>
                 </Stack>
               </FormCard>
-            ):(<Typography color='graytext'>{comment}</Typography>)
+            ):(<Typography color='text.secondary'>{comment}</Typography>)
           }
             
         </Stack>

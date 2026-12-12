@@ -47,7 +47,7 @@ export const CategoryProductsPage=()=>{
                 <Typography
                   component="h1"
                   sx={{
-                    color:'#302526',
+                    color:'#003049',
                     fontSize:{xs:22,sm:30},
                     fontWeight:800,
                     textAlign:'center'
@@ -56,7 +56,7 @@ export const CategoryProductsPage=()=>{
                   {parentCategory.name}
                 </Typography>
                 {selectedSubcategoryId && (
-                  <Typography sx={{mt:.35,color:'#8b6c6d',fontSize:14,fontWeight:700,textAlign:'center'}}>
+                  <Typography sx={{mt:.35,color:'#003049',fontSize:14,fontWeight:700,textAlign:'center'}}>
                     {category.name}
                   </Typography>
                 )}

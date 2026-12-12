@@ -19,7 +19,7 @@ import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown'
 const statusStyles={
   Pending:{backgroundColor:'#fff3cd',color:'#856404'},
   Approved:{backgroundColor:'#e3f2fd',color:'#1565c0'},
-  Rejected:{backgroundColor:'#ffebee',color:'#c62828'},
+  Rejected:{backgroundColor:'#fbe8eb',color:'#7f1428'},
   Completed:{backgroundColor:'#e8f5e9',color:'#2e7d32'}
 }
 
@@ -72,11 +72,12 @@ export const SalesRequestsTable=({
         </TableHead>
         <TableBody>
           {requests.map((request)=>{
-            const expanded=expandedId===request._id
+            const requestKey=`${request.source || 'sales-request'}:${request._id}`
+            const expanded=expandedId===requestKey
             const items=request.items || []
 
             return (
-              <React.Fragment key={request._id}>
+              <React.Fragment key={requestKey}>
                 <TableRow
                   hover
                   sx={{
@@ -91,7 +92,7 @@ export const SalesRequestsTable=({
                         ?isArabic?'إخفاء تفاصيل الطلب':'Hide request details'
                         :isArabic?'عرض تفاصيل الطلب':'Show request details'}
                       aria-expanded={expanded}
-                      onClick={()=>setExpandedId(expanded?'':request._id)}
+                      onClick={()=>setExpandedId(expanded?'':requestKey)}
                       sx={{transform:expanded?'rotate(180deg)':'rotate(0deg)',transition:'transform 200ms ease'}}
                     >
                       <KeyboardArrowDownIcon fontSize="small"/>
@@ -129,7 +130,7 @@ export const SalesRequestsTable=({
                           size="small"
                           color="error"
                           disabled={updatingId===request._id}
-                          onClick={()=>onStatusChange(request._id,'Rejected')}
+                          onClick={()=>onStatusChange(request._id,'Rejected',request.source)}
                         >
                           {isArabic?'رفض':'Reject'}
                         </Button>
@@ -137,12 +138,12 @@ export const SalesRequestsTable=({
                           size="small"
                           variant="contained"
                           disabled={updatingId===request._id}
-                          onClick={()=>onStatusChange(request._id,'Approved')}
+                          onClick={()=>onStatusChange(request._id,'Approved',request.source)}
                         >
                           {isArabic?'موافقة':'Approve'}
                         </Button>
                       </>}
-                      {request.status==='Approved' &&
+                      {request.status==='Approved' && request.source!=='order' &&
                         <Button
                           size="small"
                           variant="contained"

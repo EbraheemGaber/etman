@@ -8,6 +8,8 @@ const router=express.Router()
 router
     .get("/admin/salespeople",verifyToken,requireAdmin,userController.getSalespeople)
     .patch("/admin/salespeople/:id",verifyToken,requireAdmin,userController.setSalesperson)
+    .get("/admin/accounts",verifyToken,requireAdmin,userController.getAdminAccounts)
+    .patch("/admin/accounts/:id/role",verifyToken,requireAdmin,userController.setAccountRole)
     .get("/customers",verifyToken,requireSalesperson,userController.searchCustomers)
     .post("/customers",verifyToken,requireSalesperson,userController.createCustomer)
     .get("/:id",verifyToken,userController.getById)

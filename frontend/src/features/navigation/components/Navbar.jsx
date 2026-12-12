@@ -8,7 +8,7 @@ import Avatar from '@mui/material/Avatar'
 import Tooltip from '@mui/material/Tooltip'
 import MenuItem from '@mui/material/MenuItem'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { Autocomplete, Badge, BottomNavigation, BottomNavigationAction, Box, Button, CircularProgress, InputAdornment, Stack, TextField, useMediaQuery, useTheme } from '@mui/material'
+import { Autocomplete, Badge, BottomNavigation, BottomNavigationAction, Box, Button, CircularProgress, InputAdornment, Paper, Stack, TextField, useMediaQuery, useTheme } from '@mui/material'
 import { useDispatch, useSelector } from 'react-redux'
 import { selectUserInfo } from '../../user/UserSlice'
 import ShoppingCartOutlinedIcon from '@mui/icons-material/ShoppingCartOutlined'
@@ -30,8 +30,11 @@ import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
 import ShoppingBagOutlinedIcon from '@mui/icons-material/ShoppingBagOutlined'
 import { fetchProducts } from '../../products/ProductApi'
 import { getCategoryTreeIds, getRootCategories } from '../../categories/categoryUtils'
+import { getAllOrders } from '../../order/OrderApi'
+import { getAllSalesRequests, getSalespeople } from '../../sales/SalesApi'
+import { getSalespersonIds, isSalespersonOrder } from '../../sales/salesOrderUtils'
 
-const brandRed = '#c62828'
+const brandRed = '#b21e35'
 
 export const Navbar=({isProductList=false})=> {
   const [anchorElUser, setAnchorElUser] = React.useState(null)
@@ -58,6 +61,63 @@ export const Navbar=({isProductList=false})=> {
   const [isLoadingSearchProducts,setIsLoadingSearchProducts]=React.useState(false)
   const [searchProductsError,setSearchProductsError]=React.useState(false)
   const searchRequestStarted=React.useRef(false)
+  const [customerOrderCount,setCustomerOrderCount]=React.useState(null)
+  const [salesRequestCount,setSalesRequestCount]=React.useState(null)
+  const [orderCountError,setOrderCountError]=React.useState(false)
+  const [salesRequestCountError,setSalesRequestCountError]=React.useState(false)
+
+  React.useEffect(()=>{
+    if(!isAdmin) return undefined
+
+    let active=true
+    const refreshCounts=()=>{
+      const orderDataPromise=Promise.all([getAllOrders(),getSalespeople()])
+      orderDataPromise
+        .then(([orders,salespeople])=>{
+          if(active){
+            const salespersonIds=getSalespersonIds(salespeople)
+            setCustomerOrderCount(orders.filter((order)=>(
+              order.status==='Pending' && !isSalespersonOrder(order,salespersonIds)
+            )).length)
+            setOrderCountError(false)
+          }
+        })
+        .catch((error)=>{
+          console.error('Unable to load customer order notification count:',error)
+          if(active){
+            setCustomerOrderCount(null)
+            setOrderCountError(true)
+          }
+        })
+
+      Promise.all([getAllSalesRequests(),orderDataPromise])
+        .then(([requests,[orders,salespeople]])=>{
+          if(active){
+            const salespersonIds=getSalespersonIds(salespeople)
+            const pendingRequests=requests.filter((request)=>request.status==='Pending').length
+            const pendingSalespersonOrders=orders.filter((order)=>(
+              isSalespersonOrder(order,salespersonIds) && order.status==='Pending'
+            )).length
+            setSalesRequestCount(pendingRequests+pendingSalespersonOrders)
+            setSalesRequestCountError(false)
+          }
+        })
+        .catch((error)=>{
+          console.error('Unable to load salesperson request notification count:',error)
+          if(active){
+            setSalesRequestCount(null)
+            setSalesRequestCountError(true)
+          }
+        })
+    }
+
+    refreshCounts()
+    window.addEventListener('admin-notifications-changed',refreshCounts)
+    return ()=>{
+      active=false
+      window.removeEventListener('admin-notifications-changed',refreshCounts)
+    }
+  },[isAdmin])
 
   const loadSearchProducts=React.useCallback(()=>{
     if(searchRequestStarted.current) return
@@ -154,7 +214,7 @@ export const Navbar=({isProductList=false})=> {
       sx={{
         backgroundColor:brandRed,
         boxShadow:"none",
-        color:"#fff",
+        color:"#fdf0d5",
       }}
     >
       <Toolbar sx={{
@@ -174,25 +234,25 @@ export const Navbar=({isProductList=false})=> {
               <ArrowBackRoundedIcon />
             </IconButton>
           )}
-          <Typography
-            variant="h6"
-            noWrap
+          <Box
             component={Link}
             to={isAdmin?"/admin/orders":"/"}
+            aria-label="Etman Group home"
             sx={{
               display:'flex',
               alignItems:'center',
-              color:'inherit',
-              textDecoration:'none',
-              fontWeight:800,
-              letterSpacing:{xs:'.08rem',sm:'.16rem'},
-              fontSize:{xs:'.95rem',sm:'1.2rem'},
-              fontFamily:'Arial, Helvetica, sans-serif',
-              textTransform:'uppercase'
+              flexShrink:0,
+              borderRadius:1.25,
+              lineHeight:0
             }}
           >
-            ETMAN GROUP
-          </Typography>
+            <Box
+              component="img"
+              src="/images/etman-logo-cream.png"
+              alt="ETMAN GROUP"
+              sx={{display:'block',width:{xs:100,sm:130},height:'auto',objectFit:'contain'}}
+            />
+          </Box>
         </Stack>
 
         {isAdmin && (
@@ -214,25 +274,40 @@ export const Navbar=({isProductList=false})=> {
           >
             {[
               {name:'احصائيات',to:'/admin/statistics'},
-              {name:'طلبات المندوبين',to:'/admin/sales-requests'},
-              {name:'طلبات العملاء',to:'/admin/orders'},
+              {name:'طلبات المندوبين',to:'/admin/sales-requests',count:salesRequestCount,error:salesRequestCountError},
+              {name:'طلبات العملاء',to:'/admin/orders',count:customerOrderCount,error:orderCountError},
+              {name:'حسابات',to:'/admin/accounts'},
               {name:'الأرشيف',to:'/admin/archive'}
             ].map((item)=>(
-              <Button
+              <Tooltip
                 key={item.to}
-                component={Link}
-                to={item.to}
-                size="small"
-                sx={{
-                  flexShrink:0,
-                  color:'inherit',
-                  fontSize:{xs:'.68rem',sm:'.85rem'},
-                  px:{xs:.75,sm:1.25},
-                  '&:hover':{bgcolor:'rgba(255,255,255,.12)'}
-                }}
+                title={item.error?'تعذر تحميل عدد الطلبات':item.count?`${item.count} طلب قيد الانتظار`:''}
               >
-                {item.name}
-              </Button>
+                <Button
+                  component={Link}
+                  to={item.to}
+                  size="small"
+                  aria-label={item.error?`${item.name}: تعذر تحميل العدد`:item.count?`${item.name}: ${item.count} طلب قيد الانتظار`:item.name}
+                  sx={{
+                    flexShrink:0,
+                    color:'inherit',
+                    fontSize:{xs:'.68rem',sm:'.85rem'},
+                    px:{xs:.75,sm:1.25},
+                    '&:hover':{bgcolor:'rgba(255,255,255,.12)'}
+                  }}
+                >
+                  {item.count!==undefined ? (
+                    <Badge
+                      badgeContent={item.error?'!':item.count}
+                      invisible={!item.error && (!item.count || item.count<1)}
+                      max={99}
+                      sx={{'& .MuiBadge-badge':{top:2,right:-12,bgcolor:'#fff',color:brandRed,fontWeight:800,border:'1px solid rgba(255,255,255,.6)'}}}
+                    >
+                      <Box component="span">{item.name}</Box>
+                    </Badge>
+                  ) : item.name}
+                </Button>
+              </Tooltip>
             ))}
           </Box>
         )}
@@ -247,6 +322,7 @@ export const Navbar=({isProductList=false})=> {
               if(reason!=='selectOption') setIsSearchOpen(false)
             }}
             value={null}
+            inputValue={searchText}
             groupBy={(option)=>option.type==='product'?'Products':'Categories'}
             getOptionLabel={(option)=>option?.label || ''}
             isOptionEqualToValue={(option,value)=>option.type===value.type && option.id===value.id}
@@ -255,8 +331,10 @@ export const Navbar=({isProductList=false})=> {
               option.label?.toLowerCase().includes(inputValue.trim().toLowerCase())
             ))}
             onInputChange={(_,value,reason)=>{
-              setSearchText(value)
-              if(reason==='input') setExpandedSearchCategoryId(null)
+              if(reason==='input' || reason==='clear'){
+                setSearchText(value)
+                setExpandedSearchCategoryId(null)
+              }
             }}
             onChange={(_,option)=>{
               if(option){
@@ -270,7 +348,27 @@ export const Navbar=({isProductList=false})=> {
                 navigate(`/product-details/${option.id}`)
               }
             }}
-            sx={{flex:1,maxWidth:560,minWidth:{xs:80,sm:170},mx:{xs:.25,sm:2}}}
+            PaperComponent={(props)=>(
+              <Paper
+                {...props}
+                sx={{
+                  bgcolor:'#fdf0d5',
+                  color:'#003049',
+                  '& .MuiAutocomplete-option':{color:'#003049'},
+                  '& .MuiAutocomplete-option[aria-selected="true"]':{bgcolor:'rgba(0,48,73,.12)'},
+                  '& .MuiAutocomplete-option.Mui-focused':{bgcolor:'rgba(0,48,73,.08)'},
+                  '& .MuiAutocomplete-groupLabel':{color:'#003049',opacity:.78},
+                  '& .MuiAutocomplete-noOptions,& .MuiAutocomplete-loading':{color:'#003049'}
+                }}
+              />
+            )}
+            sx={{
+              flex:1,
+              maxWidth:560,
+              minWidth:{xs:80,sm:170},
+              mx:{xs:.25,sm:2},
+              '& .MuiAutocomplete-popupIndicator,& .MuiAutocomplete-clearIndicator':{color:'#003049'}
+            }}
             noOptionsText={searchProductsError?'Unable to load product suggestions':'No matching products or categories'}
             loadingText="Loading suggestions..."
             renderOption={(props,option)=>(
@@ -283,7 +381,7 @@ export const Navbar=({isProductList=false})=> {
                   ...(option.type==='category'?{cursor:'pointer'}:{})
                 }}
               >
-                {option.type==='category' && <CategoryOutlinedIcon fontSize="small" sx={{mr:1,color:brandRed}} />}
+                {option.type==='category' && <CategoryOutlinedIcon fontSize="small" sx={{mr:1,color:'#003049'}} />}
                 {option.type!=='category' && (
                   option.thumbnail ? (
                     <Box
@@ -301,14 +399,14 @@ export const Navbar=({isProductList=false})=> {
                       }}
                     />
                   ) : (
-                    <ShoppingBagOutlinedIcon fontSize="small" sx={{mr:1,color:'#8b7777'}} />
+                    <ShoppingBagOutlinedIcon fontSize="small" sx={{mr:1,color:'#003049'}} />
                   )
                 )}
                 <Typography>{option.label}</Typography>
                 {option.type==='category' && expandedSearchCategoryId===option.id && (
                   <Box
                     component="span"
-                    sx={{ml:'auto',color:'text.secondary',fontSize:11}}
+                    sx={{ml:'auto',color:'#003049',fontSize:11,opacity:.8}}
                   >
                     {searchProductsError
                       ?'Unable to load products'
@@ -320,7 +418,7 @@ export const Navbar=({isProductList=false})=> {
                 {option.type==='category' && (
                   expandedSearchCategoryId===option.id
                     ?<ExpandLessIcon fontSize="small" sx={{ml:1}} />
-                    :<ExpandMoreIcon fontSize="small" sx={{ml:1}} />
+                    :<ExpandMoreIcon fontSize="small" sx={{ml:1,color:'#003049'}} />
                 )}
               </Box>
             )}
@@ -335,7 +433,7 @@ export const Navbar=({isProductList=false})=> {
                   startAdornment:(
                     <>
                       <InputAdornment position="start">
-                        <SearchRoundedIcon fontSize="small" sx={{color:'#766666'}} />
+                        <SearchRoundedIcon fontSize="small" sx={{color:'#003049'}} />
                       </InputAdornment>
                       {params.InputProps.startAdornment}
                     </>
@@ -351,13 +449,13 @@ export const Navbar=({isProductList=false})=> {
                   '& .MuiOutlinedInput-root':{
                     height:38,
                     borderRadius:2,
-                    bgcolor:'#fff',
-                    color:'#29232b',
+                    bgcolor:'#fdf0d5',
+                    color:'#003049',
                     py:0,
-                    '& fieldset':{borderColor:'rgba(255,255,255,.55)'},
-                    '&:hover fieldset':{borderColor:'#f2b8b8'}
+                    '& fieldset':{borderColor:'rgba(0,48,73,.35)'},
+                    '&:hover fieldset':{borderColor:'#003049'}
                   },
-                  '& input::placeholder':{color:'#766666',opacity:1,fontSize:{xs:11,sm:13}}
+                  '& input::placeholder':{color:'#003049',opacity:.75,fontSize:{xs:11,sm:13}}
                 }}
               />
             )}
@@ -535,7 +633,7 @@ export const Navbar=({isProductList=false})=> {
           sx={{
             bgcolor:'#fff',
             borderBottom:'1px solid #f1d0d0',
-            color:'#3b3030'
+            color:'#003049'
           }}
         >
           <Box sx={{
@@ -556,7 +654,7 @@ export const Navbar=({isProductList=false})=> {
                 to={`/category/${category._id}`}
                 sx={{
                   flexShrink:0,
-                  color:'#3b3030',
+                  color:'#003049',
                   textDecoration:'none',
                   fontSize:{xs:12,sm:13},
                   fontWeight:600,
@@ -601,7 +699,7 @@ export const Navbar=({isProductList=false})=> {
             '& .MuiBottomNavigationAction-root':{
               minWidth:0,
               px:.25,
-              color:'#6b5b5b',
+              color:'#003049',
               '&.Mui-selected':{color:brandRed}
             },
             '& .MuiBottomNavigationAction-label':{fontSize:'.62rem'}
@@ -627,7 +725,6 @@ export const Navbar=({isProductList=false})=> {
             />
           )}
         </BottomNavigation>
-        <Box aria-hidden="true" sx={{height:'calc(64px + env(safe-area-inset-bottom))'}} />
       </>
     )}
     </>

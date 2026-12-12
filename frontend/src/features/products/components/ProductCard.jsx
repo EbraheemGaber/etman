@@ -1,4 +1,4 @@
-import { Box, Card, Checkbox, Chip, Stack, Typography, useMediaQuery } from '@mui/material'
+import { Box, Card, Checkbox, Chip, Stack, ToggleButton, ToggleButtonGroup, Typography, useMediaQuery } from '@mui/material'
 import { LoadingButton } from '@mui/lab'
 import React from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
@@ -9,6 +9,7 @@ import { selectWishlistItems } from '../../wishlist/WishlistSlice'
 import { selectLoggedInUser } from '../../auth/AuthSlice'
 import { addToCartAsync,selectCartItems } from '../../cart/CartSlice'
 import AddShoppingCartOutlinedIcon from '@mui/icons-material/AddShoppingCartOutlined'
+import { getProductUnitPrice, hasCartonOption } from '../productPricing'
 
 const formatPrice=(value)=>Number(value || 0).toLocaleString('en-EG',{
     minimumFractionDigits:2,
@@ -19,6 +20,8 @@ export const ProductCard = ({
     id,
     title,
     price,
+    cartonPrice,
+    piecesPerCarton,
     discountPercentage=0,
     thumbnail,
     stockQuantity,
@@ -35,13 +38,25 @@ export const ProductCard = ({
     const cartItems=useSelector(selectCartItems)
     const dispatch=useDispatch()
     const canHover=useMediaQuery('(hover: hover) and (pointer: fine)')
+    const [selectedUnit,setSelectedUnit]=React.useState('piece')
 
     const isProductAlreadyInWishlist=wishlistItems.some((item)=>item.product._id===id)
-    const isProductAlreadyInCart=cartItems.some((item)=>item.product._id===id)
     const discount=Math.min(Math.max(Number(discountPercentage) || 0,0),100)
-    const discountedPrice=Number(price || 0)*(1-discount/100)
-    const isAvailable=isUnlimitedStock || stockQuantity>0
+    const productPricing={price,cartonPrice,piecesPerCarton}
+    const hasCartons=hasCartonOption(productPricing)
+    const activeUnit=hasCartons?selectedUnit:'piece'
+    const isProductAlreadyInCart=cartItems.some((item)=>(
+        item.product._id===id && (item.unit || 'piece')===activeUnit
+    ))
+    const unitPrice=getProductUnitPrice(productPricing,activeUnit)
+    const discountedPrice=unitPrice*(1-discount/100)
+    const requiredPieces=activeUnit==='carton'?Number(piecesPerCarton):1
+    const isAvailable=isUnlimitedStock || Number(stockQuantity)>=requiredPieces
     const [isAddingToCart,setIsAddingToCart]=React.useState(false)
+
+    React.useEffect(()=>{
+        if(!hasCartons) setSelectedUnit('piece')
+    },[hasCartons])
 
     const handleAddToCart=(event)=>{
         event.stopPropagation()
@@ -50,7 +65,7 @@ export const ProductCard = ({
             return
         }
         setIsAddingToCart(true)
-        dispatch(addToCartAsync({user:loggedInUser?._id,product:id}))
+        dispatch(addToCartAsync({user:loggedInUser?._id,product:id,unit:activeUnit}))
             .finally(()=>setIsAddingToCart(false))
     }
 
@@ -77,14 +92,15 @@ export const ProductCard = ({
                 position:'relative',
                 display:'flex',
                 flexDirection:'column',
+                overflow:'hidden',
                 width:isGridCard?{xs:'100%',sm:264}:250,
                 minWidth:isGridCard?0:undefined,
                 flex:isGridCard?{xs:'auto',sm:'0 0 264px'}:'0 0 250px',
                 height:isGridCard
-                    ?isAdminCard?405:360
-                    :isAdminCard?375:isWishlistCard?285:330,
+                    ?isAdminCard?405:isWishlistCard?285:410
+                    :isAdminCard?375:isWishlistCard?285:410,
                 p:{xs:1.15,sm:1.4},
-                borderColor:'rgba(198,40,40,.16)',
+                borderColor:'rgba(178,30,53,.16)',
                 borderRadius:3.5,
                 bgcolor:'#fff',
                 boxShadow:'0 8px 26px rgba(135,25,30,.06)',
@@ -96,7 +112,7 @@ export const ProductCard = ({
                     '&:hover':{
                         boxShadow:'0 18px 38px rgba(135,25,30,.15)',
                         transform:'translateY(-4px)',
-                        borderColor:'rgba(198,40,40,.38)'
+                        borderColor:'rgba(178,30,53,.38)'
                     },
                     '&:hover .product-card-image':{transform:'scale(1.045)'}
                 }:{})
@@ -108,8 +124,8 @@ export const ProductCard = ({
                     onClick={(event)=>event.stopPropagation()}
                     checked={isProductAlreadyInWishlist}
                     onChange={handleWishlistChange}
-                    icon={<FavoriteBorder sx={{fontSize:20,color:'#777078'}} />}
-                    checkedIcon={<Favorite sx={{fontSize:20,color:'#c62828'}} />}
+                    icon={<FavoriteBorder sx={{fontSize:20,color:'#003049'}} />}
+                    checkedIcon={<Favorite sx={{fontSize:20,color:'#b21e35'}} />}
                     sx={{
                         position:'absolute',
                         top:15,
@@ -127,14 +143,16 @@ export const ProductCard = ({
                 sx={{
                     position:'relative',
                     height:isGridCard?190:175,
+                    mx:{xs:-1.15,sm:-1.4},
+                    mt:{xs:-1.15,sm:-1.4},
                     flexShrink:0,
                     display:'flex',
                     alignItems:'center',
                     justifyContent:'center',
                     overflow:'hidden',
-                    borderRadius:2.5,
+                    borderRadius:0,
                     bgcolor:'#fff7f7',
-                    backgroundImage:'radial-gradient(circle at 50% 42%,#fff 0%,#fffafa 62%,#f9eded 100%)'
+                    backgroundImage:'radial-gradient(circle at 50% 42%,#fff 0%,#fdf7f7 62%,#f5e8e9 100%)'
                 }}
             >
                 <Box
@@ -146,19 +164,19 @@ export const ProductCard = ({
                     sx={{
                         width:'100%',
                         height:'100%',
-                        objectFit:'contain',
+                        objectFit:'cover',
                         mixBlendMode:'multiply',
                         transition:'transform 300ms ease'
                     }}
                 />
             </Box>
 
-            <Stack flex={1} spacing={1.1} justifyContent="space-between" alignItems="stretch" sx={{pt:1.4,px:.3}}>
+            <Stack flex={1} spacing={.8} justifyContent="space-between" alignItems="stretch" sx={{pt:1.2,px:.3}}>
                 <Box sx={{minHeight:50}}>
                     <Typography
                         title={title}
                         sx={{
-                            color:'#251e1f',
+                            color:'#003049',
                             fontSize:15,
                             fontWeight:800,
                             textAlign:'right',
@@ -176,10 +194,10 @@ export const ProductCard = ({
                 {isAdminCard && (
                     <Stack direction="row" alignItems="center" justifyContent="space-between" sx={{minHeight:44}}>
                         <Stack spacing={.35} alignItems="flex-start">
-                            <Typography sx={{color:'#7a6d6c',fontSize:10.5,fontWeight:600}}>
-                                {'السعر'}
+                            <Typography sx={{color:'#003049',fontSize:10.5,fontWeight:600}}>
+                                {'سعر القطعة'}
                             </Typography>
-                            <Typography component="span" dir="ltr" sx={{color:'#c62828',fontSize:17,fontWeight:900,lineHeight:1.2}}>
+                            <Typography component="span" dir="ltr" sx={{color:'#b21e35',fontSize:17,fontWeight:900,lineHeight:1.2}}>
                                 {formatPrice(discountedPrice)} <Box component="span" sx={{fontSize:11,fontWeight:700}}>{'ج.م'}</Box>
                             </Typography>
                         </Stack>
@@ -194,6 +212,53 @@ export const ProductCard = ({
                                 fontWeight:800
                             }}
                         />
+                    </Stack>
+                )}
+
+                {!isAdminCard && !isWishlistCard && (
+                    <Stack spacing={.6}>
+                        <ToggleButtonGroup
+                            value={activeUnit}
+                            exclusive
+                            size="small"
+                            aria-label="وحدة شراء المنتج"
+                            onClick={(event)=>event.stopPropagation()}
+                            onChange={(_,unit)=>{
+                                if(unit && (unit==='piece' || hasCartons)) setSelectedUnit(unit)
+                            }}
+                            sx={{
+                                alignSelf:'stretch',
+                                '& .MuiToggleButton-root':{
+                                    flex:1,
+                                    py:.35,
+                                    borderColor:'rgba(178,30,53,.22)',
+                                    color:'#003049',
+                                    fontSize:11,
+                                    fontWeight:700,
+                                    textTransform:'none'
+                                },
+                                '& .Mui-selected':{
+                                    bgcolor:'#fbe8eb !important',
+                                    color:'#7f1428 !important'
+                                }
+                            }}
+                        >
+                            <ToggleButton value="piece">{'قطعة'}</ToggleButton>
+                            <ToggleButton value="carton" disabled={!hasCartons}>{'كرتونة'}</ToggleButton>
+                        </ToggleButtonGroup>
+                        {!hasCartons && (
+                            <Typography sx={{fontSize:10,color:'#003049',textAlign:'right'}}>
+                                {'بيانات سعر الكرتونة غير متاحة لهذا المنتج'}
+                            </Typography>
+                        )}
+                        <Stack direction="row" alignItems="baseline" justifyContent="space-between">
+                            <Typography sx={{color:'#003049',fontSize:10.5,fontWeight:600}}>
+                                {activeUnit==='carton'?'سعر الكرتونة':'سعر القطعة'}
+                            </Typography>
+                            <Typography component="span" dir="ltr" sx={{color:'#b21e35',fontSize:15,fontWeight:900,lineHeight:1.2}}>
+                                {formatPrice(discountedPrice)} <Box component="span" sx={{fontSize:10,fontWeight:700}}>{'ج.م'}</Box>
+                            </Typography>
+                        </Stack>
                     </Stack>
                 )}
 
@@ -216,17 +281,17 @@ export const ProductCard = ({
                         sx={{
                             width:'100%',
                             minHeight:43,
-                            border:'1px solid #c62828',
+                            border:'1px solid #b21e35',
                             borderRadius:1.8,
-                            bgcolor:'#c62828',
+                            bgcolor:'#b21e35',
                             color:'#fff',
                             fontFamily:'inherit',
                             fontSize:13,
                             fontWeight:800,
-                            boxShadow:'0 5px 14px rgba(198,40,40,.16)',
+                            boxShadow:'0 5px 14px rgba(178,30,53,.16)',
                             transition:'background-color 180ms ease,box-shadow 180ms ease,transform 180ms ease',
                             ...(canHover?{
-                                '&:hover':{bgcolor:'#a3151b',borderColor:'#a3151b',transform:'translateY(-1px)',boxShadow:'0 7px 16px rgba(198,40,40,.22)'}
+                                '&:hover':{bgcolor:'#741020',borderColor:'#741020',transform:'translateY(-1px)',boxShadow:'0 7px 16px rgba(178,30,53,.22)'}
                             }:{}),
                             '&:disabled':{bgcolor:'#bdb8b7',borderColor:'#bdb8b7',color:'#fff'}
                         }}

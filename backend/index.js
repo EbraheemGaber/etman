@@ -30,7 +30,7 @@ const isAllowedLocalFrontend=(origin)=>{
 
     try{
         const {protocol,hostname,port}=new URL(origin)
-        if(protocol!=='http:' || !['','3000'].includes(port)) return false
+        if(protocol!=='http:' || !['','3000','8000'].includes(port)) return false
         if(hostname==='localhost' || hostname==='127.0.0.1') return true
         if(isIP(hostname)!==4) return false
 
@@ -43,15 +43,16 @@ const isAllowedLocalFrontend=(origin)=>{
     }
 }
 
-const isAllowedFrontend=(origin)=>(
-    !origin
-    || origin===process.env.ORIGIN
-    || isAllowedLocalFrontend(origin)
-)
+const normalizeOrigin=(origin)=>typeof origin==='string'
+    ? origin.replace(/\/+$/,'')
+    : origin
 
-// database connection
-connectToDB()
-
+const isAllowedFrontend=(origin)=>{
+    const normalizedOrigin=normalizeOrigin(origin)
+    return !origin
+        || normalizedOrigin===normalizeOrigin(process.env.ORIGIN)
+        || isAllowedLocalFrontend(normalizedOrigin)
+}
 
 // middlewares
 server.use(cors({
@@ -59,7 +60,7 @@ server.use(cors({
         if(isAllowedFrontend(origin)){
             return callback(null,true)
         }
-        return callback(new Error('Origin is not allowed by CORS'))
+        return callback(new Error(`Origin is not allowed by CORS: ${JSON.stringify(origin)}`))
     },
     credentials:true,
     exposedHeaders:['X-Total-Count','X-total-Count'],
@@ -102,6 +103,19 @@ const io=createRealtimeServer(httpServer,isAllowedFrontend)
 server.set('io',io)
 
 const port=process.env.PORT || 8000
-httpServer.listen(port,()=>{
-    console.log(`server [STARTED] ~ http://localhost:${port}`);
-})
+
+const startServer=async()=>{
+    try{
+        await connectToDB()
+    }catch(error){
+        console.error("Database connection failed; backend server was not started.",error)
+        process.exitCode=1
+        return
+    }
+
+    httpServer.listen(port,()=>{
+        console.log(`server [STARTED] ~ http://localhost:${port}`);
+    })
+}
+
+startServer()

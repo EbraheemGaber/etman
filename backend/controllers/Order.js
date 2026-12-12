@@ -1,15 +1,110 @@
 const Order = require("../models/Order");
+const Product = require("../models/Product");
+const mongoose = require("mongoose");
+
+const SHIPPING=5.55
+const TAXES=5
 
 exports.create=async(req,res)=>{
     try {
-        const {item,address,paymentMode,total}=req.body
-        const created=new Order({user:req.user._id,item,address,paymentMode,total})
+        const {item,address,paymentMode}=req.body
+        if(!Array.isArray(item) || item.length===0){
+            return res.status(400).json({message:"Add at least one item to the order"})
+        }
+        if(!address){
+            return res.status(400).json({message:"Shipping address is required"})
+        }
+        if(!["COD","UPI","CARD"].includes(paymentMode)){
+            return res.status(400).json({message:"Invalid payment mode"})
+        }
+
+        const requestedByProduct=new Map()
+        for(const cartItem of item){
+            const productId=typeof cartItem?.product==="object"
+                ?cartItem.product?._id
+                :cartItem?.product
+            const quantity=Number(cartItem?.quantity)
+            const unit=cartItem?.unit==="carton"?"carton":"piece"
+            if(!mongoose.isValidObjectId(productId) || !Number.isInteger(quantity) || quantity<1){
+                return res.status(400).json({message:"Each order item must contain a valid product and quantity"})
+            }
+            const key=String(productId)
+            const existing=requestedByProduct.get(key)||{quantity:0,unit}
+            if(existing.unit!==unit){
+                return res.status(400).json({message:"The same product cannot use two units in one order"})
+            }
+            existing.quantity+=quantity
+            requestedByProduct.set(key,existing)
+        }
+
+        const products=await Product.find({_id:{$in:[...requestedByProduct.keys()]},isDeleted:false})
+        if(products.length!==requestedByProduct.size){
+            return res.status(400).json({message:"One or more products are unavailable"})
+        }
+
+        let subtotal=0
+        const pieceRequirements=new Map()
+        const sanitizedItems=[]
+        for(const cartItem of item){
+            const productId=typeof cartItem?.product==="object"
+                ?cartItem.product?._id
+                :cartItem?.product
+            const product=products.find((candidate)=>String(candidate._id)===String(productId))
+            const quantity=Number(cartItem.quantity)
+            const unit=cartItem.unit==="carton"?"carton":"piece"
+
+            if(unit==="carton"){
+                if(
+                    !Number.isFinite(product.cartonPrice)
+                    || !Number.isInteger(product.piecesPerCarton)
+                    || product.piecesPerCarton<1
+                ){
+                    return res.status(400).json({message:"Cartons are not available for this product"})
+                }
+            }
+
+            const piecesPerUnit=unit==="carton"?product.piecesPerCarton:1
+            const pieceRequirement=pieceRequirements.get(String(product._id))||0
+            const nextRequirement=pieceRequirement+quantity*piecesPerUnit
+            if(!product.isUnlimitedStock && nextRequirement>product.stockQuantity){
+                return res.status(400).json({message:"One or more items exceed available stock"})
+            }
+            pieceRequirements.set(String(product._id),nextRequirement)
+
+            const unitPrice=unit==="carton"?product.cartonPrice:product.price
+            subtotal+=unitPrice*quantity
+            sanitizedItems.push({
+                product:{
+                    _id:product._id,
+                    title:product.title,
+                    thumbnail:product.thumbnail,
+                    price:product.price,
+                    cartonPrice:product.cartonPrice,
+                    piecesPerCarton:product.piecesPerCarton,
+                    discountPercentage:product.discountPercentage,
+                    stockQuantity:product.stockQuantity,
+                    isUnlimitedStock:product.isUnlimitedStock
+                },
+                quantity,
+                unit
+            })
+        }
+
+        const total=Number((subtotal+SHIPPING+TAXES).toFixed(2))
+        const created=new Order({user:req.user._id,item:sanitizedItems,address,paymentMode,total})
         await created.save()
+        const orderWithUser=await created.populate("user","name email isAdmin isSalesperson")
+        await Promise.all([...pieceRequirements].map(([productId,pieces])=>(
+            Product.updateOne(
+                {_id:productId,isUnlimitedStock:false},
+                {$inc:{stockQuantity:-pieces}}
+            )
+        )))
         req.app.get('io')
             .to('admins')
             .to(`user:${req.user._id}`)
-            .emit('order:created',{order:created.toObject()})
-        res.status(201).json(created)
+            .emit('order:created',{order:orderWithUser.toObject()})
+        res.status(201).json(orderWithUser)
     } catch (error) {
         console.log(error);
         return res.status(500).json({message:'Error creating an order, please trying again later'})
@@ -43,7 +138,12 @@ exports.getAll = async (req, res) => {
         }
 
         const totalDocs=await Order.find({}).countDocuments().exec()
-        const results=await Order.find({}).sort({createdAt:-1,_id:-1}).skip(skip).limit(limit).exec()
+        const results=await Order.find({})
+            .populate("user","name email isAdmin isSalesperson")
+            .sort({createdAt:-1,_id:-1})
+            .skip(skip)
+            .limit(limit)
+            .exec()
 
         res.header("X-Total-Count",totalDocs)
         res.status(200).json(results)
@@ -160,6 +260,7 @@ exports.updateById=async(req,res)=>{
         if(!updated){
             return res.status(404).json({message:"Order not found"})
         }
+        await updated.populate("user","name email isAdmin isSalesperson")
         res.status(200).json(updated)
     } catch (error) {
         console.log(error);

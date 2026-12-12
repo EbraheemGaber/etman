@@ -13,7 +13,7 @@ export const FormCard=({children,sx,...props})=>(
         gap:2,
         borderRadius:2.5,
         backgroundColor:'#fff',
-        boxShadow:'0 0 0 10px #fff4ef, 0 8px 24px rgba(41,35,43,.08)',
+        boxShadow:'0 0 0 10px #fdf1f3, 0 8px 24px rgba(37,36,42,.08)',
         '& .MuiOutlinedInput-root':{
           borderRadius:999
         },

@@ -61,14 +61,14 @@ export const ResetPassword = () => {
       alignItems="center"
       dir="rtl"
       lang="ar"
-      sx={{ px: 2, py: 4, backgroundColor: '#faf7f6', fontFamily: 'Cairo, Tahoma, sans-serif', '& *:not(svg)': { fontFamily: 'Cairo, Tahoma, sans-serif' } }}
+      sx={{ px: 2, py: 4, backgroundColor: '#faf8f7', fontFamily: 'Cairo, Tahoma, sans-serif', '& *:not(svg)': { fontFamily: 'Cairo, Tahoma, sans-serif' } }}
     >
       <Stack width="100%" maxWidth="27rem" spacing={2.5}>
         <Stack alignItems="center" spacing={1}>
-          <Box sx={{ width: 56, height: 56, display: 'grid', placeItems: 'center', borderRadius: '50%', bgcolor: '#fff0f0', color: '#c62828' }}>
+          <Box sx={{ width: 56, height: 56, display: 'grid', placeItems: 'center', borderRadius: '50%', bgcolor: '#fbe8eb', color: '#b21e35' }}>
             <LockResetOutlinedIcon sx={{ fontSize: 30 }} />
           </Box>
-          <Typography dir="ltr" sx={{ fontSize: 12, fontWeight: 900, letterSpacing: 1.5, color: '#c62828' }}>
+          <Typography dir="ltr" sx={{ fontSize: 12, fontWeight: 900, letterSpacing: 1.5, color: '#b21e35' }}>
             {'ETMAN GROUP'}
           </Typography>
         </Stack>
@@ -87,7 +87,7 @@ export const ResetPassword = () => {
           }}
         >
           <Stack spacing={0.75} sx={{ mb: 0.5 }}>
-            <Typography variant="h5" fontWeight={800} sx={{ color: '#302526' }}>
+            <Typography variant="h5" fontWeight={800} sx={{ color: '#003049' }}>
               {'إعادة تعيين كلمة المرور'}
             </Typography>
             <Typography color="text.secondary" variant="body2">
@@ -130,7 +130,7 @@ export const ResetPassword = () => {
 
           <motion.div whileHover={{ scale: 1.02 }} whileTap={{ scale: 1 }}>
             <LoadingButton
-              sx={{ height: '2.8rem', borderRadius: 999, fontWeight: 800, bgcolor: '#c62828', '&:hover': { bgcolor: '#a3151b' } }}
+              sx={{ height: '2.8rem', borderRadius: 999, fontWeight: 800, bgcolor: '#b21e35', '&:hover': { bgcolor: '#741020' } }}
               fullWidth
               loading={status === 'pending'}
               type="submit"
@@ -141,9 +141,9 @@ export const ResetPassword = () => {
           </motion.div>
         </FormCard>
 
-        <Stack direction="row" spacing={0.5} justifyContent="center" sx={{ color: '#756b6c' }}>
+        <Stack direction="row" spacing={0.5} justifyContent="center" sx={{ color: '#003049' }}>
           <Typography variant="body2">{'هل تتذكر كلمة المرور؟'}</Typography>
-          <Box component={Link} to="/login" sx={{ color: '#c62828', textDecoration: 'none', fontWeight: 700, fontSize: 14 }}>
+          <Box component={Link} to="/login" sx={{ color: '#b21e35', textDecoration: 'none', fontWeight: 700, fontSize: 14 }}>
             {'تسجيل الدخول'}
           </Box>
         </Stack>

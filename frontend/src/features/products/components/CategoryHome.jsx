@@ -9,6 +9,7 @@ import { ProductCard } from './ProductCard'
 import { selectWishlistItems, createWishlistItemAsync, deleteWishlistItemByIdAsync } from '../../wishlist/WishlistSlice'
 import { selectLoggedInUser } from '../../auth/AuthSlice'
 import { getCategoryTreeIds, getRootCategories } from '../../categories/categoryUtils'
+import { ProductGridSkeleton } from '../../../components/LoadingSkeletons'
 
 export const CategoryHome=()=>{
   const categories=useSelector(selectCategories)
@@ -128,13 +129,14 @@ export const CategoryHome=()=>{
         </Alert>
       )}
       {error && <Alert severity="error" sx={{mx:2}}>{error}</Alert>}
+      {(categoryStatus==='idle' || categoryStatus==='pending') && !topLevelCategories.length && <ProductGridSkeleton count={4}/>}
       {!!topLevelCategories.length && (
         <Box component="nav" aria-label="تسوق حسب الفئة" dir="rtl" lang="ar">
           <Stack spacing={.5} px={{xs:2,md:4}} mb={1}>
-            <Typography sx={{color:'#a34a4e',fontSize:12,fontWeight:800,letterSpacing:.5}}>
+            <Typography sx={{color:'#003049',fontSize:12,fontWeight:800,letterSpacing:.5}}>
               {'تشكيلة عتمان جروب'}
             </Typography>
-            <Typography component="h2" sx={{color:'#2d2021',fontSize:{xs:22,sm:28},fontWeight:800}}>
+            <Typography component="h2" sx={{color:'#003049',fontSize:{xs:22,sm:28},fontWeight:800}}>
               {'تسوق حسب الفئة'}
             </Typography>
           </Stack>
@@ -248,7 +250,7 @@ export const CategoryHome=()=>{
                           ) : loading ? (
                             <CircularProgress size={22} aria-label={`جارٍ تحميل صورة ${category.name}`} />
                           ) : (
-                            <Typography aria-hidden="true" sx={{color:'#c62828',fontSize:28,fontWeight:800}}>
+                            <Typography aria-hidden="true" sx={{color:'#b21e35',fontSize:28,fontWeight:800}}>
                               {category.name?.charAt(0)}
                             </Typography>
                           )}
@@ -281,7 +283,7 @@ export const CategoryHome=()=>{
         </Box>
       )}
       {loading && !Object.keys(productsByCategory).length && (
-        <Stack alignItems="center" py={2}><CircularProgress /></Stack>
+        <Box px={{xs:1,sm:2}}><ProductGridSkeleton count={4}/></Box>
       )}
       {topLevelCategories.map((category,index)=>{
         const categoryProducts=productsByCategory[category._id] || []
@@ -342,6 +344,8 @@ export const CategoryHome=()=>{
                     title={product.title}
                     thumbnail={product.thumbnail}
                     price={product.price}
+                    cartonPrice={product.cartonPrice}
+                    piecesPerCarton={product.piecesPerCarton}
                     priceIsEstimate={product.priceIsEstimate}
                     discountPercentage={product.discountPercentage}
                     stockQuantity={product.stockQuantity}

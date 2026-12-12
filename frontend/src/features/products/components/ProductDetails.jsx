@@ -6,6 +6,8 @@ import {
   Button,
   IconButton,
   Stack,
+  ToggleButton,
+  ToggleButtonGroup,
   Typography,
   useMediaQuery,
   useTheme,
@@ -15,7 +17,6 @@ import Favorite from "@mui/icons-material/Favorite";
 import LocalShippingOutlinedIcon from "@mui/icons-material/LocalShippingOutlined";
 import CachedOutlinedIcon from "@mui/icons-material/CachedOutlined";
 import ZoomInOutlinedIcon from "@mui/icons-material/ZoomInOutlined";
-import Lottie from "lottie-react";
 import { toast } from "react-toastify";
 import {
   clearSelectedProduct,
@@ -40,7 +41,11 @@ import {
   selectWishlistItemDeleteStatus,
   selectWishlistItems,
 } from "../../wishlist/WishlistSlice";
-import { loadingAnimation } from "../../../assets";
+import {
+  getProductUnitPrice,
+  hasCartonOption,
+} from "../productPricing";
+import { ProductDetailsSkeleton } from "../../../components/LoadingSkeletons";
 
 export const ProductDetails = () => {
   const { id } = useParams();
@@ -50,7 +55,6 @@ export const ProductDetails = () => {
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const theme = useTheme();
-  const is500 = useMediaQuery(theme.breakpoints.down(500));
   const isMobile = useMediaQuery(theme.breakpoints.down("sm"));
   const canHoverZoom = useMediaQuery("(hover: hover) and (pointer: fine)");
   const cartItems = useSelector(selectCartItems);
@@ -60,11 +64,15 @@ export const ProductDetails = () => {
   const wishlistItemAddStatus = useSelector(selectWishlistItemAddStatus);
   const wishlistItemDeleteStatus = useSelector(selectWishlistItemDeleteStatus);
   const [quantity, setQuantity] = useState(1);
+  const [selectedUnit, setSelectedUnit] = useState("piece");
   const [selectedImageIndex, setSelectedImageIndex] = useState(0);
   const [imageZoomPosition, setImageZoomPosition] = useState(null);
+  const hasCartons = hasCartonOption(product);
+  const activeUnit = hasCartons ? selectedUnit : "piece";
 
   const isProductAlreadyInCart = cartItems.some(
-    (item) => item.product._id === id,
+    (item) =>
+      item.product._id === id && (item.unit || "piece") === activeUnit,
   );
   const isProductAlreadyInWishlist = wishlistItems.some(
     (item) => item.product._id === id,
@@ -80,6 +88,8 @@ export const ProductDetails = () => {
     if (id) {
       dispatch(fetchProductByIdAsync(id));
     }
+    setSelectedUnit("piece");
+    setQuantity(1);
   }, [id, dispatch]);
 
   useEffect(() => {
@@ -132,7 +142,12 @@ export const ProductDetails = () => {
       navigate("/login", { state: { from: location } });
       return;
     }
-    dispatch(addToCartAsync({ user: loggedInUser._id, product: id, quantity }));
+    dispatch(addToCartAsync({
+      user: loggedInUser._id,
+      product: id,
+      quantity,
+      unit: activeUnit,
+    }));
     setQuantity(1);
   };
 
@@ -160,9 +175,19 @@ export const ProductDetails = () => {
     setImageZoomPosition({ x, y });
   };
 
-  const priceDisplay = product?.price
-    ? new Intl.NumberFormat("en-US").format(product.price)
+  const productUnitPrice = getProductUnitPrice(product, activeUnit);
+  const maxSelectableQuantity = activeUnit === "carton"
+    ? Math.floor(Number(product?.stockQuantity || 0) / Number(product?.piecesPerCarton || 1))
+    : Number(product?.stockQuantity || 0);
+  const priceDisplay = productUnitPrice
+    ? new Intl.NumberFormat("en-US").format(productUnitPrice)
     : "0";
+  const selectUnit = (_, unit) => {
+    if (unit) {
+      setSelectedUnit(unit);
+      setQuantity(1);
+    }
+  };
   return (
     <>
       {productFetchStatus === "rejected" && !product ? (
@@ -209,22 +234,16 @@ export const ProductDetails = () => {
             "& *:not(svg)": { fontFamily: "Cairo, Tahoma, sans-serif" },
           }}
         >
-          {productFetchStatus === "pending" && !product ? (
-            <Stack
-              width={is500 ? "35vh" : "25rem"}
-              height="calc(100vh - 4rem)"
-              justifyContent="center"
-              alignItems="center"
-            >
-              <Lottie animationData={loadingAnimation} />
-            </Stack>
+          {(productFetchStatus === "pending" || productFetchStatus === "idle") && !product ? (
+            <ProductDetailsSkeleton />
           ) : (
             <Stack
               sx={{
                 width: "100%",
                 maxWidth: "1280px",
                 px: { xs: 2, lg: 0 },
-                py: 3,
+                pt: { xs: 0, md: 3 },
+                pb: 3,
               }}
             >
               <Box
@@ -241,7 +260,7 @@ export const ProductDetails = () => {
                     md: '"image details" "purchase purchase"',
                     lg: '"image details purchase"',
                   },
-                  gap: 2,
+                  gap: 0,
                 }}
               >
                 <Stack
@@ -250,11 +269,10 @@ export const ProductDetails = () => {
                     position: "relative",
                     minWidth: 0,
                     direction: "rtl",
-                    p: { xs: 2, md: 3 },
-                    border: "1px solid #e7e7e7",
-                    borderRadius: "18px",
+                    p: { xs: 0, md: 3 },
+                    borderRadius: 0,
                     backgroundColor: "#fff",
-                    boxShadow: "0 2px 8px rgba(0,0,0,.05)",
+                    overflow: "hidden",
                   }}
                 >
                   <IconButton
@@ -274,7 +292,7 @@ export const ProductDetails = () => {
                     }}
                   >
                     {isProductAlreadyInWishlist ? (
-                      <Favorite sx={{ color: "#d32f2f" }} />
+                      <Favorite sx={{ color: "#b42336" }} />
                     ) : (
                       <FavoriteBorder />
                     )}
@@ -285,11 +303,13 @@ export const ProductDetails = () => {
                     }
                     onMouseLeave={() => setImageZoomPosition(null)}
                     sx={{
-                      minHeight: { xs: 260, md: 360 },
+                      minHeight: { xs: 0, md: 360 },
+                      width: "100%",
+                      aspectRatio: { xs: "1 / 1", md: "auto" },
                       display: "flex",
                       alignItems: "center",
                       justifyContent: "center",
-                      p: 2,
+                      p: { xs: 0, md: 2 },
                       position: "relative",
                       overflow: "hidden",
                       cursor: canHoverZoom
@@ -309,8 +329,9 @@ export const ProductDetails = () => {
                       sx={{
                         display: "block",
                         width: "100%",
-                        maxHeight: 380,
-                        objectFit: "contain",
+                        height: { xs: "100%", md: "auto" },
+                        maxHeight: { xs: "none", md: 380 },
+                        objectFit: { xs: "cover", md: "contain" },
                         transform:
                           canHoverZoom && imageZoomPosition
                             ? "scale(2)"
@@ -397,10 +418,8 @@ export const ProductDetails = () => {
                     minWidth: 0,
                     direction: "rtl",
                     p: { xs: 2.5, md: 3 },
-                    border: "1px solid #e7e7e7",
-                    borderRadius: "18px",
+                    borderRadius: 0,
                     backgroundColor: "#fff",
-                    boxShadow: "0 2px 8px rgba(0,0,0,.05)",
                   }}
                 >
                   <Typography
@@ -408,7 +427,7 @@ export const ProductDetails = () => {
                       fontSize: { xs: "1.5rem", md: "1.85rem" },
                       fontWeight: 700,
                       lineHeight: 1.35,
-                      color: "#101010",
+                      color: "#003049",
                     }}
                   >
                     {product?.title}
@@ -436,7 +455,7 @@ export const ProductDetails = () => {
                   <Typography
                     sx={{
                       mt: 2,
-                      color: "#555",
+                      color: "#003049",
                       lineHeight: 1.8,
                       whiteSpace: "pre-line",
                     }}
@@ -452,16 +471,47 @@ export const ProductDetails = () => {
                     direction: "rtl",
                     alignSelf: "start",
                     p: { xs: 2.5, md: 3 },
-                    border: "1px solid #e7e7e7",
-                    borderRadius: "18px",
+                    borderRadius: 0,
                     backgroundColor: "#fff",
-                    boxShadow: "0 2px 8px rgba(0,0,0,.05)",
                   }}
                 >
+                  <ToggleButtonGroup
+                    value={activeUnit}
+                    exclusive
+                    fullWidth
+                    aria-label="وحدة شراء المنتج"
+                    onChange={selectUnit}
+                    sx={{
+                      mb: hasCartons ? 2 : 1,
+                      "& .MuiToggleButton-root": {
+                        py: 1,
+                        borderColor: "rgba(178,30,53,.24)",
+                        fontWeight: 700,
+                        textTransform: "none",
+                      },
+                      "& .Mui-selected": {
+                        backgroundColor: "#fbe8eb !important",
+                        color: "#7f1428 !important",
+                      },
+                    }}
+                  >
+                    <ToggleButton value="piece">{"قطعة"}</ToggleButton>
+                    <ToggleButton value="carton" disabled={!hasCartons}>{"كرتونة"}</ToggleButton>
+                  </ToggleButtonGroup>
+                  {!hasCartons && (
+                    <Typography sx={{mb:1.5,fontSize:12,color:"#003049"}}>
+                      {"الكرتونة غير متاحة لهذا المنتج حاليًا"}
+                    </Typography>
+                  )}
+                  {activeUnit==="carton" && hasCartons && (
+                    <Typography sx={{mb:1.5,fontSize:12,color:"#003049"}}>
+                      {`الكرتونة تحتوي على ${product.piecesPerCarton} قطعة`}
+                    </Typography>
+                  )}
                   {!isSalesperson && (
                     <>
-                      <Typography sx={{ color: "#666", fontSize: "0.95rem" }}>
-                        {"السعر"}
+                      <Typography sx={{ color: "#003049", fontSize: "0.95rem" }}>
+                        {activeUnit === "carton" ? "سعر الكرتونة" : "سعر القطعة"}
                       </Typography>
                       <Stack
                         direction="row"
@@ -474,12 +524,12 @@ export const ProductDetails = () => {
                             fontSize: { xs: "2rem", md: "2.4rem" },
                             fontWeight: 600,
                             lineHeight: 1,
-                            color: "#171717",
+                            color: "#003049",
                           }}
                         >
                           {priceDisplay}
                         </Typography>
-                        <Typography sx={{ fontSize: "1rem", color: "#555" }}>
+                        <Typography sx={{ fontSize: "1rem", color: "#003049" }}>
                           جنيه مصري
                         </Typography>
                       </Stack>
@@ -517,7 +567,7 @@ export const ProductDetails = () => {
                             disabled={quantity <= 1}
                             sx={{
                               minWidth: 42,
-                              color: "#333",
+                              color: "#003049",
                               fontSize: "1.2rem",
                             }}
                           >
@@ -535,18 +585,18 @@ export const ProductDetails = () => {
                                 product?.isUnlimitedStock
                                   ? current + 1
                                   : Math.min(
-                                      product?.stockQuantity || 1,
+                                      maxSelectableQuantity || 1,
                                       current + 1,
                                     ),
                               )
                             }
                             disabled={
                               !product?.isUnlimitedStock &&
-                              quantity >= product?.stockQuantity
+                              quantity >= maxSelectableQuantity
                             }
                             sx={{
                               minWidth: 42,
-                              color: "#333",
+                              color: "#003049",
                               fontSize: "1.2rem",
                             }}
                           >
@@ -579,7 +629,7 @@ export const ProductDetails = () => {
                           onClick={handleAddToCart}
                           disabled={
                             !product?.isUnlimitedStock &&
-                            !product?.stockQuantity
+                            maxSelectableQuantity<1
                           }
                           sx={{
                             py: 1.5,
@@ -593,7 +643,7 @@ export const ProductDetails = () => {
                             "&:hover": { backgroundColor: "primary.dark" },
                           }}
                         >
-                          {"إضافة إلى السلة"}
+                          {activeUnit==="carton"?"إضافة كرتونة إلى السلة":"إضافة قطعة إلى السلة"}
                         </Button>
                       )}
                     </>
@@ -603,13 +653,13 @@ export const ProductDetails = () => {
                   />
                   <Stack spacing={2}>
                     <Stack direction="row" spacing={1.3} alignItems="center">
-                      <LocalShippingOutlinedIcon sx={{ color: "#555" }} />
+                      <LocalShippingOutlinedIcon sx={{ color: "#003049" }} />
                       <Typography variant="body2">
                         {"توصيل سريع وآمن"}
                       </Typography>
                     </Stack>
                     <Stack direction="row" spacing={1.3} alignItems="center">
-                      <CachedOutlinedIcon sx={{ color: "#555" }} />
+                      <CachedOutlinedIcon sx={{ color: "#003049" }} />
                       <Typography variant="body2">
                         {"سياسة إرجاع خلال 30 يومًا"}
                       </Typography>
@@ -673,17 +723,17 @@ export const ProductDetails = () => {
                     setQuantity((current) =>
                       product?.isUnlimitedStock
                         ? current + 1
-                        : Math.min(product?.stockQuantity || 1, current + 1),
+                        : Math.min(maxSelectableQuantity || 1, current + 1),
                     )
                   }
                   disabled={
                     !product?.isUnlimitedStock &&
-                    quantity >= product?.stockQuantity
+                    quantity >= maxSelectableQuantity
                   }
                   sx={{
                     minWidth: 38,
                     height: "100%",
-                    color: "#222",
+                    color: "#003049",
                     fontSize: "1.25rem",
                     fontWeight: 600,
                     p: 0,
@@ -698,7 +748,7 @@ export const ProductDetails = () => {
                     textAlign: "center",
                     fontWeight: 600,
                     fontSize: "1rem",
-                    color: "#111",
+                    color: "#003049",
                   }}
                 >
                   {quantity}
@@ -712,7 +762,7 @@ export const ProductDetails = () => {
                   sx={{
                     minWidth: 38,
                     height: "100%",
-                    color: "#222",
+                    color: "#003049",
                     fontSize: "1.25rem",
                     fontWeight: 600,
                     p: 0,
@@ -749,7 +799,7 @@ export const ProductDetails = () => {
                   fullWidth
                   onClick={handleAddToCart}
                   disabled={
-                    !product?.isUnlimitedStock && !product?.stockQuantity
+                    !product?.isUnlimitedStock && maxSelectableQuantity<1
                   }
                   sx={{
                     flex: 1,
@@ -764,7 +814,7 @@ export const ProductDetails = () => {
                     "&:hover": { backgroundColor: "primary.dark" },
                   }}
                 >
-                  {"إضافة إلى السلة"}
+                  {activeUnit==="carton"?"إضافة كرتونة إلى السلة":"إضافة قطعة إلى السلة"}
                 </Button>
               )}
             </Stack>

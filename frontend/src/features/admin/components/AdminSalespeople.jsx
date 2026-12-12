@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react'
-import { Alert, Button, CircularProgress, Paper, Stack, Typography } from '@mui/material'
+import { Alert, Button, Paper, Stack, Typography } from '@mui/material'
 import { getSalespeople, setSalespersonAccess } from '../../sales/SalesApi'
+import { RecordListSkeleton } from '../../../components/LoadingSkeletons'
 
 const getErrorMessage=(error)=>{
   if(typeof error==='string') return error
@@ -51,7 +52,7 @@ export const AdminSalespeople=()=>{
       <Typography color="text.secondary">{'Verified non-admin accounts can be granted or removed salesperson access.'}</Typography>
       {error && <Alert severity="error" action={<Button color="inherit" size="small" onClick={loadUsers}>{'Retry'}</Button>}>{error}</Alert>}
       {message && <Alert severity="success">{message}</Alert>}
-      {loading ? <Stack alignItems="center" py={8}><CircularProgress/></Stack> : error ? null : users.length ? users.map((user)=>(
+      {loading ? <RecordListSkeleton count={5}/> : error ? null : users.length ? users.map((user)=>(
         <Paper key={user._id} elevation={1} sx={{p:2}}>
           <Stack direction={{xs:'column',sm:'row'}} justifyContent="space-between" alignItems={{xs:'stretch',sm:'center'}} spacing={1}>
             <Stack>

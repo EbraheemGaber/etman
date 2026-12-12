@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react'
-import { Box, Button, Chip, CircularProgress, Divider, Paper, Stack, Typography, useMediaQuery, useTheme } from '@mui/material'
+import { Box, Button, Chip, Divider, Paper, Stack, Typography, useMediaQuery, useTheme } from '@mui/material'
 import { Link, useNavigate } from 'react-router-dom'
 import { useDispatch, useSelector } from 'react-redux'
 import { toast } from 'react-toastify'
@@ -9,6 +9,8 @@ import ShoppingCartOutlinedIcon from '@mui/icons-material/ShoppingCartOutlined'
 import { resetCartItemRemoveStatus, selectCartItemRemoveStatus, selectCartItems, selectCartStatus } from '../CartSlice'
 import { CartItem } from './CartItem'
 import { selectLoggedInUser } from '../../auth/AuthSlice'
+import { getProductUnitPrice } from '../../products/productPricing'
+import { CartLoadingSkeleton } from '../../../components/LoadingSkeletons'
 
 const formatPrice = (price, arabic = false) => new Intl.NumberFormat(
     arabic ? 'ar-EG-u-nu-latn' : 'en-US',
@@ -22,7 +24,7 @@ export const Cart = ({ checkout, arabic: arabicOverride }) => {
     const items = useSelector(selectCartItems)
     const isSalesperson=Boolean(useSelector(selectLoggedInUser)?.isSalesperson)
     const cartStatus = useSelector(selectCartStatus)
-    const subtotal = items.reduce((total, item) => item.product.price * item.quantity + total, 0)
+    const subtotal = items.reduce((total, item) => getProductUnitPrice(item.product,item.unit) * item.quantity + total, 0)
     const totalItems = items.reduce((total, item) => total + item.quantity, 0)
     const navigate = useNavigate()
     const theme = useTheme()
@@ -55,6 +57,16 @@ export const Cart = ({ checkout, arabic: arabicOverride }) => {
         dispatch(resetCartItemRemoveStatus())
     }, [dispatch])
 
+    if (checkout && items.length === 0 && (cartStatus === 'idle' || cartStatus === 'pending')) {
+        return (
+            <Box sx={{minHeight:'70vh',backgroundColor:'#f3f4f7',py:{xs:2,md:4},px:{xs:1.5,md:3}}}>
+                <Paper elevation={0} sx={{width:'100%',maxWidth:840,mx:'auto',overflow:'hidden'}}>
+                    <CartLoadingSkeleton />
+                </Paper>
+            </Box>
+        )
+    }
+
     if (!checkout && items.length === 0) {
         return (
             <Box
@@ -74,10 +86,7 @@ export const Cart = ({ checkout, arabic: arabicOverride }) => {
             >
                 <Paper elevation={0} sx={{ width: '100%', maxWidth: 480, p: { xs: 3, sm: 5 }, borderRadius: arabic ? 1 : 3, textAlign: 'center' }}>
                     {cartStatus === 'idle' || cartStatus === 'pending' ? (
-                        <Stack alignItems="center" spacing={2}>
-                            <CircularProgress aria-label={arabic ? 'جارٍ تحميل السلة' : 'Loading cart'} />
-                            <Typography color="text.secondary">{arabic ? 'جارٍ تحميل سلة التسوق...' : 'Loading your cart...'}</Typography>
-                        </Stack>
+                        <CartLoadingSkeleton />
                     ) : (
                         <Stack alignItems="center" spacing={2}>
                             <ShoppingCartOutlinedIcon sx={{ fontSize: 64, color: 'text.secondary' }} />
@@ -118,7 +127,7 @@ export const Cart = ({ checkout, arabic: arabicOverride }) => {
             >
                 <Stack spacing={2} sx={{ flex: 1, minWidth: 0, width: '100%' }}>
                     <Stack direction="row" dir={arabic ? 'rtl' : undefined} alignItems="center" justifyContent="space-between" sx={{ px: 0.5 }}>
-                        <Typography variant="h5" sx={{ fontWeight: 700, color: '#20232a' }}>
+                        <Typography variant="h5" sx={{ fontWeight: 700, color: '#003049' }}>
                             {checkout ? (arabic ? 'مراجعة طلبك' : 'Review your order') : 'سلة التسوق'}
                         </Typography>
                         <Chip
@@ -139,6 +148,9 @@ export const Cart = ({ checkout, arabic: arabicOverride }) => {
                                     title={item.product.title}
                                     category={item.product.category.name}
                                     price={item.product.price}
+                                    cartonPrice={item.product.cartonPrice}
+                                    piecesPerCarton={item.product.piecesPerCarton}
+                                    unit={item.unit || 'piece'}
                                     quantity={item.quantity}
                                     thumbnail={item.product.thumbnail}
                                     stockQuantity={item.product.stockQuantity}
@@ -168,7 +180,7 @@ export const Cart = ({ checkout, arabic: arabicOverride }) => {
                             }}
                         >
                             <Stack direction="row" dir={arabic ? 'rtl' : undefined} alignItems="center" justifyContent="space-between" sx={{ mb: 2 }}>
-                                <Typography sx={{ fontWeight: 800, color: '#1d1d1d', fontSize: arabic && checkout ? '1.5rem' : undefined, fontFamily: arabic && checkout ? 'Cairo, Tahoma, sans-serif' : undefined }}>
+                                <Typography sx={{ fontWeight: 800, color: '#003049', fontSize: arabic && checkout ? '1.5rem' : undefined, fontFamily: arabic && checkout ? 'Cairo, Tahoma, sans-serif' : undefined }}>
                                     {arabic ? 'مراجعة الطلب' : 'Order Summary'}
                                 </Typography>
                                 <Chip
@@ -178,7 +190,7 @@ export const Cart = ({ checkout, arabic: arabicOverride }) => {
                                     size="small"
                                     sx={{
                                         backgroundColor: arabic && checkout ? '#f9e5e4' : '#f5f5f7',
-                                        color: arabic && checkout ? '#b71c1c' : undefined,
+                                        color: arabic && checkout ? '#7f1428' : undefined,
                                         fontSize: '0.75rem',
                                         fontWeight: 700,
                                         ...(arabic ? { direction: 'rtl' } : {})
@@ -222,7 +234,7 @@ export const Cart = ({ checkout, arabic: arabicOverride }) => {
                                     <Divider sx={{ my: 2, borderStyle: 'dashed', borderColor: arabic && checkout ? '#f0d9d5' : undefined }} />
                                     <Stack direction="row" dir={arabic ? 'rtl' : undefined} justifyContent="space-between" alignItems="center">
                                         <Typography sx={{ fontWeight: 800, fontFamily: arabic && checkout ? 'Cairo, Tahoma, sans-serif' : undefined }}>{arabic ? 'الإجمالي' : 'Total'}</Typography>
-                                        <Typography sx={{ fontWeight: 800, fontSize: '1.2rem', color: arabic && checkout ? '#b71c1c' : undefined, fontFamily: arabic && checkout ? 'Cairo, Tahoma, sans-serif' : undefined }}>
+                                        <Typography sx={{ fontWeight: 800, fontSize: '1.2rem', color: arabic && checkout ? '#7f1428' : undefined, fontFamily: arabic && checkout ? 'Cairo, Tahoma, sans-serif' : undefined }}>
                                             {arabic ? `${formatPrice(total, true)} ج.م` : `EGP ${formatPrice(checkout ? total : subtotal)}`}
                                         </Typography>
                                     </Stack>
@@ -252,7 +264,7 @@ export const Cart = ({ checkout, arabic: arabicOverride }) => {
                                 to="/"
                                 variant="outlined"
                                 fullWidth
-                                sx={{ py: 1.1, borderRadius: 2.5, borderColor: '#d6d8de', color: '#333', backgroundColor: '#fff' }}
+                                sx={{ py: 1.1, borderRadius: 2.5, borderColor: '#d6d8de', color: '#003049', backgroundColor: '#fff' }}
                             >
                                 {arabic ? 'مواصلة التسوق' : 'Continue shopping'}
                             </Button>

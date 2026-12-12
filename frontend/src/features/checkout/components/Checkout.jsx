@@ -15,6 +15,7 @@ import { createOrderAsync, selectCurrentOrder, selectOrderStatus } from '../../o
 import { resetCartByUserIdAsync, selectCartItems, selectCartStatus } from '../../cart/CartSlice'
 import { createCustomer, getCustomers } from '../../sales/SalesApi'
 import { SHIPPING, TAXES } from '../../../constants'
+import { getProductUnitPrice } from '../../products/productPricing'
 
 const emptySalesCustomer=()=>({
   name:'',
@@ -64,10 +65,10 @@ const SalespersonCustomerSection=({
     <Paper elevation={0} sx={{p:{xs:2,sm:3},border:'1px solid #f0dedd',borderRadius:2.5,bgcolor:'#fff'}}>
       <Stack spacing={2.25}>
         <Stack spacing={.5}>
-          <Typography component="h2" sx={{fontSize:20,fontWeight:800,color:'#302526'}}>
+          <Typography component="h2" sx={{fontSize:20,fontWeight:800,color:'#003049'}}>
             {'بيانات العميل'}
           </Typography>
-          <Typography sx={{fontSize:13,color:'#807475'}}>
+          <Typography sx={{fontSize:13,color:'#003049'}}>
             {'اختر نوع العميل وأدخل بيانات التواصل والتوصيل.'}
           </Typography>
         </Stack>
@@ -78,17 +79,17 @@ const SalespersonCustomerSection=({
           onChange={onCustomerTypeChange}
           aria-label="نوع العميل"
           fullWidth
-          sx={{gap:1.5,'& .MuiToggleButtonGroup-grouped':{border:'1px solid #eee3e3 !important',borderRadius:'14px !important'}}}
+          sx={{gap:1.5,'& .MuiToggleButtonGroup-grouped':{border:'1px solid #eee5e6 !important',borderRadius:'14px !important'}}}
         >
           <ToggleButton value="existing" sx={{flex:1,py:1.5,textTransform:'none'}}>
             <Stack alignItems="center" spacing={.5}>
-              <PersonSearchRoundedIcon sx={{fontSize:32,color:'#c62828'}}/>
+              <PersonSearchRoundedIcon sx={{fontSize:32,color:'#b21e35'}}/>
               <Typography sx={{fontWeight:800}}>{'عميل حالي'}</Typography>
             </Stack>
           </ToggleButton>
           <ToggleButton value="new" sx={{flex:1,py:1.5,textTransform:'none'}}>
             <Stack alignItems="center" spacing={.5}>
-              <PersonAddAlt1RoundedIcon sx={{fontSize:32,color:'#c62828'}}/>
+              <PersonAddAlt1RoundedIcon sx={{fontSize:32,color:'#b21e35'}}/>
               <Typography sx={{fontWeight:800}}>{'عميل جديد'}</Typography>
             </Stack>
           </ToggleButton>
@@ -235,7 +236,7 @@ const OrderSummary=({items,subtotal,onContinue,buttonLabel,isSubmitting,hidePric
         position:{lg:'sticky'},
         top:{lg:24},
         p:{xs:2,sm:2.5},
-        border:'1px solid #f0d7d9',
+        border:'1px solid #ead7da',
         borderRadius:3,
         bgcolor:'#fff',
         boxShadow:'0 14px 36px rgba(117,29,36,.08)',
@@ -244,7 +245,7 @@ const OrderSummary=({items,subtotal,onContinue,buttonLabel,isSubmitting,hidePric
       }}
     >
       <Stack direction="row" alignItems="center" justifyContent="space-between" sx={{mb:2}}>
-        <Typography component="h2" sx={{fontSize:20,fontWeight:800,color:'#2a2021'}}>
+        <Typography component="h2" sx={{fontSize:20,fontWeight:800,color:'#003049'}}>
           {'ملخص الطلب'}
         </Typography>
         <Typography sx={{fontSize:12,fontWeight:700,color:'#a5272d',bgcolor:'#fff1f1',px:1.2,py:.55,borderRadius:99}}>
@@ -279,7 +280,7 @@ const OrderSummary=({items,subtotal,onContinue,buttonLabel,isSubmitting,hidePric
                 sx={{
                   fontSize:13,
                   fontWeight:700,
-                  color:'#302526',
+                  color:'#003049',
                   lineHeight:1.45,
                   display:'-webkit-box',
                   WebkitBoxOrient:'vertical',
@@ -289,19 +290,21 @@ const OrderSummary=({items,subtotal,onContinue,buttonLabel,isSubmitting,hidePric
               >
                 {item.product.title}
               </Typography>
-              <Typography sx={{mt:.35,fontSize:11,color:'#817475'}}>
-                {hidePrices?`الكمية: ${item.quantity}`:`${item.quantity} × ${formatPrice(item.product.price)} ج.م`}
+              <Typography sx={{mt:.35,fontSize:11,color:'#003049'}}>
+                {hidePrices
+                  ?`الكمية: ${item.quantity} ${item.unit==='carton'?'كرتونة':'قطعة'}`
+                  :`${item.quantity} ${item.unit==='carton'?'كرتونة':'قطعة'} × ${formatPrice(getProductUnitPrice(item.product,item.unit))} ج.م`}
               </Typography>
             </Stack>
             {!hidePrices && (
-              <Typography dir="ltr" sx={{flexShrink:0,fontSize:12,fontWeight:800,color:'#3b3031'}}>
-                {`${formatPrice(item.product.price*item.quantity)} ج.م`}
+              <Typography dir="ltr" sx={{flexShrink:0,fontSize:12,fontWeight:800,color:'#003049'}}>
+                {`${formatPrice(getProductUnitPrice(item.product,item.unit)*item.quantity)} ج.م`}
               </Typography>
             )}
           </Stack>
         ))}
         {!items.length && (
-          <Typography sx={{py:2,color:'#7b7071',fontSize:13,textAlign:'center'}}>
+          <Typography sx={{py:2,color:'#003049',fontSize:13,textAlign:'center'}}>
             {'سلة التسوق فارغة'}
           </Typography>
         )}
@@ -324,8 +327,8 @@ const OrderSummary=({items,subtotal,onContinue,buttonLabel,isSubmitting,hidePric
         <>
           <Box sx={{height:1,bgcolor:'#ead9da',my:2}} />
           <Stack direction="row" justifyContent="space-between" alignItems="center">
-            <Typography sx={{fontSize:15,fontWeight:800,color:'#302526'}}>{'الإجمالي'}</Typography>
-            <Typography dir="ltr" sx={{fontSize:19,fontWeight:900,color:'#c62828'}}>
+            <Typography sx={{fontSize:15,fontWeight:800,color:'#003049'}}>{'الإجمالي'}</Typography>
+            <Typography dir="ltr" sx={{fontSize:19,fontWeight:900,color:'#b21e35'}}>
               {`${formatPrice(total)} ج.م`}
             </Typography>
           </Stack>
@@ -341,17 +344,17 @@ const OrderSummary=({items,subtotal,onContinue,buttonLabel,isSubmitting,hidePric
           mt:2.5,
           py:1.35,
           borderRadius:2,
-          bgcolor:'#c62828',
+          bgcolor:'#b21e35',
           color:'#fff',
           fontWeight:800,
-          boxShadow:'0 7px 16px rgba(198,40,40,.18)',
-          '&:hover':{bgcolor:'#a3151b'},
+          boxShadow:'0 7px 16px rgba(178,30,53,.18)',
+          '&:hover':{bgcolor:'#741020'},
           '&:disabled':{bgcolor:'#c7b9ba',color:'#fff'}
         }}
       >
         {buttonLabel}
       </LoadingButton>
-      <Stack direction="row" justifyContent="center" alignItems="center" spacing={.75} sx={{mt:1.25,color:'#817475'}}>
+      <Stack direction="row" justifyContent="center" alignItems="center" spacing={.75} sx={{mt:1.25,color:'#003049'}}>
         <LocalShippingOutlinedIcon sx={{fontSize:16}}/>
         <Typography sx={{fontSize:11}}>{'توصيل آمن من عتمان جروب'}</Typography>
       </Stack>
@@ -361,8 +364,8 @@ const OrderSummary=({items,subtotal,onContinue,buttonLabel,isSubmitting,hidePric
 
 const SummaryRow=({label,value})=>(
   <Stack direction="row" justifyContent="space-between" alignItems="center">
-    <Typography sx={{fontSize:13,color:'#766b6c'}}>{label}</Typography>
-    <Typography dir="ltr" sx={{fontSize:13,fontWeight:700,color:'#392e2f'}}>{value}</Typography>
+    <Typography sx={{fontSize:13,color:'#003049'}}>{label}</Typography>
+    <Typography dir="ltr" sx={{fontSize:13,fontWeight:700,color:'#003049'}}>{value}</Typography>
   </Stack>
 )
 
@@ -386,7 +389,7 @@ export const Checkout = () => {
   const cartStatus=useSelector(selectCartStatus)
   const orderStatus=useSelector(selectOrderStatus)
   const currentOrder=useSelector(selectCurrentOrder)
-  const orderTotal=cartItems.reduce((acc,item)=>(item.product.price*item.quantity)+acc,0)
+  const orderTotal=cartItems.reduce((acc,item)=>getProductUnitPrice(item.product,item.unit)*item.quantity+acc,0)
 
   useEffect(()=>{
     if(addressAddStatus==='fulfilled'){
@@ -565,7 +568,7 @@ export const Checkout = () => {
       dir="rtl"
       lang="ar"
       sx={{
-        bgcolor:'#faf7f6',
+        bgcolor:'#faf8f7',
         px:{xs:1.5,sm:3},
         py:{xs:2,sm:4},
         pb:{xs:'calc(64px + env(safe-area-inset-bottom) + 1rem)',sm:4},
@@ -592,15 +595,15 @@ export const Checkout = () => {
             <IconButton
               aria-label="العودة إلى السلة"
               onClick={()=>navigate('/cart')}
-              sx={{border:'1px solid #f0d7d9',color:'#c62828',bgcolor:'#fffafa'}}
+              sx={{border:'1px solid #ead7da',color:'#b21e35',bgcolor:'#fdf7f7'}}
             >
               <ArrowBackIcon/>
             </IconButton>
             <Stack spacing={.15}>
-              <Typography sx={{fontSize:12,fontWeight:900,letterSpacing:1.3,color:'#c62828'}} dir="ltr">
+              <Typography sx={{fontSize:12,fontWeight:900,letterSpacing:1.3,color:'#b21e35'}} dir="ltr">
                 {'ETMAN GROUP'}
               </Typography>
-              <Typography component="h1" sx={{fontSize:20,fontWeight:800,color:'#302526'}}>
+              <Typography component="h1" sx={{fontSize:20,fontWeight:800,color:'#003049'}}>
                 {'إتمام الطلب'}
               </Typography>
             </Stack>
@@ -637,10 +640,10 @@ export const Checkout = () => {
                       <>
                     <Paper elevation={0} sx={{p:{xs:2,sm:3},border:'1px solid #f0dedd',borderRadius:2.5,bgcolor:'#fff'}}>
                       <Stack spacing={.5} sx={{mb:2.5}}>
-                        <Typography component="h2" sx={{fontSize:20,fontWeight:800,color:'#302526'}}>
+                        <Typography component="h2" sx={{fontSize:20,fontWeight:800,color:'#003049'}}>
                           {'معلومات الشحن'}
                         </Typography>
-                        <Typography sx={{fontSize:13,color:'#807475'}}>
+                        <Typography sx={{fontSize:13,color:'#003049'}}>
                           {'أدخل بيانات التوصيل أو اختر عنواناً محفوظاً.'}
                         </Typography>
                       </Stack>
@@ -719,7 +722,7 @@ export const Checkout = () => {
                             type="button"
                             variant="outlined"
                             onClick={()=>reset()}
-                            sx={{borderRadius:1.75,borderColor:'#d9c4c5',color:'#6e5557',px:2.5,fontWeight:700}}
+                            sx={{borderRadius:1.75,borderColor:'#d9c4c5',color:'#003049',px:2.5,fontWeight:700}}
                           >
                             {'مسح'}
                           </Button>
@@ -727,7 +730,7 @@ export const Checkout = () => {
                             type="submit"
                             loading={addressAddStatus==='pending'}
                             variant="contained"
-                            sx={{borderRadius:1.75,bgcolor:'#c62828',px:2.5,fontWeight:800,'&:hover':{bgcolor:'#a3151b'}}}
+                            sx={{borderRadius:1.75,bgcolor:'#b21e35',px:2.5,fontWeight:800,'&:hover':{bgcolor:'#741020'}}}
                           >
                             {'حفظ العنوان'}
                           </LoadingButton>
@@ -736,11 +739,11 @@ export const Checkout = () => {
                     </Paper>
 
                     <Paper elevation={0} sx={{p:{xs:2,sm:3},border:'1px solid #f0dedd',borderRadius:2.5,bgcolor:'#fff'}}>
-                      <Typography component="h2" sx={{mb:1.5,fontSize:17,fontWeight:800,color:'#302526'}}>
+                      <Typography component="h2" sx={{mb:1.5,fontSize:17,fontWeight:800,color:'#003049'}}>
                         {'عناويني المحفوظة'}
                       </Typography>
                       {addresses.length===0?(
-                        <Typography sx={{py:1,color:'#807475',fontSize:13}}>
+                        <Typography sx={{py:1,color:'#003049',fontSize:13}}>
                           {'لا توجد عناوين محفوظة. احفظ عنواناً جديداً للمتابعة.'}
                         </Typography>
                       ):(
@@ -757,7 +760,7 @@ export const Checkout = () => {
                                 p:1.5,
                                 textAlign:'right',
                                 cursor:'pointer',
-                                border:selectedAddress?._id===address._id?'1px solid #c62828':'1px solid #eee3e3',
+                                border:selectedAddress?._id===address._id?'1px solid #b21e35':'1px solid #eee5e6',
                                 borderRadius:1.75,
                                 bgcolor:selectedAddress?._id===address._id?'#fff7f7':'#fff',
                                 color:'inherit',
@@ -767,15 +770,15 @@ export const Checkout = () => {
                               <Stack direction="row" justifyContent="space-between" alignItems="center">
                                 <Stack spacing={.35}>
                                   <Typography sx={{fontWeight:800,fontSize:13}}>{address.type}</Typography>
-                                  <Typography sx={{fontSize:12,color:'#766b6c'}}>
+                                  <Typography sx={{fontSize:12,color:'#003049'}}>
                                     {[address.street,address.city,address.state,address.country,address.postalCode].filter(Boolean).join('، ')}
                                   </Typography>
-                                  <Typography sx={{fontSize:12,color:'#766b6c'}}>{address.phoneNumber}</Typography>
+                                  <Typography sx={{fontSize:12,color:'#003049'}}>{address.phoneNumber}</Typography>
                                 </Stack>
                                 <Radio
                                   checked={selectedAddress?._id===address._id}
                                   inputProps={{'aria-label':`اختيار عنوان ${address.type}`}}
-                                  sx={{color:'#c62828','&.Mui-checked':{color:'#c62828'}}}
+                                  sx={{color:'#b21e35','&.Mui-checked':{color:'#b21e35'}}}
                                 />
                               </Stack>
                             </Paper>

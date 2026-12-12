@@ -75,6 +75,7 @@ export const updateSalesRequestStatus=async(id,status)=>{
   try{
     const response=await axiosi.patch(`/sales-requests/${id}/status`,{status})
     await invalidateApiQueries('sales-requests')
+    window.dispatchEvent(new Event('admin-notifications-changed'))
     return response.data
   }catch(error){
     throw error.response?.data || error
@@ -92,6 +93,24 @@ export const getSalespeople=async()=>{
 export const setSalespersonAccess=async(id,isSalesperson)=>{
   try{
     const response=await axiosi.patch(`/users/admin/salespeople/${id}`,{isSalesperson})
+    return response.data
+  }catch(error){
+    throw error.response?.data || error
+  }
+}
+
+export const getAdminAccounts=async(search='')=>{
+  try{
+    const response=await axiosi.get('/users/admin/accounts',{params:search?{search}:undefined})
+    return response.data
+  }catch(error){
+    throw error.response?.data || error
+  }
+}
+
+export const setAccountRole=async(id,role)=>{
+  try{
+    const response=await axiosi.patch(`/users/admin/accounts/${id}/role`,{role})
     return response.data
   }catch(error){
     throw error.response?.data || error

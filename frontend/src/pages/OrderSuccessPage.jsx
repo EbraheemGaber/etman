@@ -36,7 +36,9 @@ export const OrderSuccessPage = () => {
                 <Typography variant='h6' fontWeight={400}>{'مرحبًا'} {userDetails?.name}</Typography>
                 <Typography variant='h5' sx={{overflowWrap:'anywhere'}}>
                     {'تم تأكيد طلبك رقم'}{' '}
-                    <Box component="span" dir="ltr" sx={{display:'inline-block'}}>{currentOrder?._id}</Box>
+                    <Box component="span" dir="ltr" sx={{display:'inline-block'}}>
+                        {currentOrder?._id?.slice(-6).toUpperCase() || '—'}
+                    </Box>
                 </Typography>
                 <Typography variant='body2' color='text.secondary'>{'شكرًا لتسوقك معنا ❤️'}</Typography>
             </Stack>

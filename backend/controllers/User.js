@@ -56,6 +56,62 @@ exports.getSalespeople=async(req,res)=>{
     }
 }
 
+exports.getAdminAccounts=async(req,res)=>{
+    try {
+        const search=typeof req.query.search==="string"?req.query.search.trim().slice(0,100):""
+        const filter={}
+        if(search){
+            const escapedSearch=search.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")
+            filter.email=new RegExp(escapedSearch,"i")
+        }
+        const users=await User.find(filter)
+            .select("_id name email isVerified isAdmin isSalesperson")
+            .sort({email:1})
+        res.status(200).json(users)
+    } catch(error) {
+        console.log(error)
+        res.status(500).json({message:"Error fetching accounts"})
+    }
+}
+
+exports.setAccountRole=async(req,res)=>{
+    try {
+        const {role}=req.body
+        if(!["admin","user","salesperson"].includes(role)){
+            return res.status(400).json({message:"Role must be admin, user, or salesperson"})
+        }
+        if(String(req.user?._id)===String(req.params.id)){
+            return res.status(400).json({message:"You cannot change your own account role"})
+        }
+
+        const target=await User.findById(req.params.id).select("_id isAdmin")
+        if(!target){
+            return res.status(404).json({message:"User not found"})
+        }
+        if(target.isAdmin && role!=="admin"){
+            const adminCount=await User.countDocuments({isAdmin:true})
+            if(adminCount<=1){
+                return res.status(400).json({message:"The system must have at least one administrator"})
+            }
+        }
+
+        const updated=await User.findByIdAndUpdate(
+            target._id,
+            {
+                $set:{
+                    isAdmin:role==="admin",
+                    isSalesperson:role==="salesperson"
+                }
+            },
+            {new:true,runValidators:true}
+        ).select("_id name email isVerified isAdmin isSalesperson")
+        res.status(200).json(updated)
+    } catch(error) {
+        console.log(error)
+        res.status(500).json({message:"Error updating account role"})
+    }
+}
+
 exports.searchCustomers=async(req,res)=>{
     try {
         const searchTerm=typeof req.query.search==="string"?req.query.search.trim().slice(0,100):""

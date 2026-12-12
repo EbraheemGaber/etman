@@ -8,6 +8,7 @@ import { selectCategories } from '../../categories/CategoriesSlice'
 import { getCategoryParentId } from '../../categories/categoryUtils'
 import { toast } from 'react-toastify'
 import { FormCard } from '../../../components/FormCard'
+import { hasCartonOption } from '../../products/productPricing'
 
 export const AddProduct = () => {
 
@@ -39,6 +40,13 @@ export const AddProduct = () => {
     },[])
 
     const handleAddProduct=(data)=>{
+        const hasCartonFields=[data.cartonPrice,data.piecesPerCarton].some(
+            (value)=>value!==null && value!==undefined && value!==''
+        )
+        if(hasCartonFields && !hasCartonOption(data)){
+            toast.error('أدخل سعر الكرتونة وعدد القطع فيها بشكل صحيح')
+            return
+        }
         const newProduct={...data,images:[data.image0,data.image1,data.image2,data.image3]}
         delete newProduct.image0
         delete newProduct.image1
@@ -95,7 +103,7 @@ export const AddProduct = () => {
 
                 <Stack flexDirection={'row'}>
                     <Stack flex={1}>
-                        <Typography variant='h6' fontWeight={400}  gutterBottom>{'Price'}</Typography>
+                        <Typography variant='h6' fontWeight={400}  gutterBottom>{'سعر القطعة (ج.م)'}</Typography>
                         <TextField type='number' {...register("price",{required:"Price is required"})}/>
                     </Stack>
                     <Stack flex={1}>
@@ -103,6 +111,27 @@ export const AddProduct = () => {
                         <TextField type='number' {...register("discountPercentage",{required:"Discount Percentage is required"})}/>
                     </Stack>
                 </Stack>
+                <Stack flexDirection={{xs:'column',sm:'row'}} columnGap={2} rowGap={2}>
+                    <Stack flex={1}>
+                        <Typography variant='h6' fontWeight={400} gutterBottom>{'سعر الكرتونة (ج.م)'}</Typography>
+                        <TextField
+                            type='number'
+                            inputProps={{min:0,step:'any'}}
+                            {...register("cartonPrice",{setValueAs:(value)=>value===''?null:Number(value)})}
+                        />
+                    </Stack>
+                    <Stack flex={1}>
+                        <Typography variant='h6' fontWeight={400} gutterBottom>{'عدد القطع في الكرتونة'}</Typography>
+                        <TextField
+                            type='number'
+                            inputProps={{min:1,step:1}}
+                            {...register("piecesPerCarton",{setValueAs:(value)=>value===''?null:Number(value)})}
+                        />
+                    </Stack>
+                </Stack>
+                <Typography variant="caption" color="text.secondary">
+                    {'لإتاحة اختيار الكرتونة للعملاء، أدخل سعر الكرتونة وعدد القطع فيها معًا.'}
+                </Typography>
 
                 <Stack>
                     <Typography variant='h6'  fontWeight={400} gutterBottom>{'Stock Quantity'}</Typography>

@@ -15,6 +15,11 @@ const cartSchema=new Schema({
     quantity:{
         type:Number,
         default:1,
+    },
+    unit:{
+        type:String,
+        enum:["piece","carton"],
+        default:"piece"
     }
 },{versionKey:false})
 

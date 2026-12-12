@@ -6,6 +6,7 @@ import { orderReceived } from '../order/OrderSlice'
 import { invalidateApiQueries } from '../../config/queryClient'
 import { axiosi } from '../../config/axios'
 import { useDispatch, useSelector } from 'react-redux'
+import { isSalespersonOrder } from '../sales/salesOrderUtils'
 
 const playNotificationTone=(audioContext)=>{
   const oscillator=audioContext.createOscillator()
@@ -104,9 +105,14 @@ export const RealtimeOrderEvents=()=>{
       }
 
       invalidateApiQueries('orders')
+      window.dispatchEvent(new Event('admin-notifications-changed'))
       dispatch(orderReceived(order))
       if(isAdmin){
-        toast.info(`New customer order #${String(order._id).slice(-6).toUpperCase()}`)
+        window.dispatchEvent(new CustomEvent('admin-order-created',{detail:order}))
+      }
+      if(isAdmin){
+        const orderKind=isSalespersonOrder(order)?'sales':'customer'
+        toast.info(`New ${orderKind} order #${String(order._id).slice(-6).toUpperCase()}`)
         playSound()
       }
     }
@@ -118,6 +124,7 @@ export const RealtimeOrderEvents=()=>{
       }
 
       invalidateApiQueries('sales-requests')
+      window.dispatchEvent(new Event('admin-notifications-changed'))
       window.dispatchEvent(new CustomEvent('sales-request-created',{detail:request}))
       if(isAdmin){
         toast.info(`New sales request from ${request.customer?.name || 'a customer'}`)

@@ -4,6 +4,19 @@ const path=require("path")
 const { randomUUID }=require("crypto")
 const Product=require("../models/Product")
 
+const isValidCartonConfiguration=(cartonPrice,piecesPerCarton)=>{
+    const hasCartonPrice=cartonPrice!==null && cartonPrice!==undefined && cartonPrice!==""
+    const hasPiecesPerCarton=piecesPerCarton!==null && piecesPerCarton!==undefined && piecesPerCarton!==""
+
+    if(!hasCartonPrice && !hasPiecesPerCarton) return true
+    return hasCartonPrice
+        && hasPiecesPerCarton
+        && Number.isFinite(Number(cartonPrice))
+        && Number(cartonPrice)>=0
+        && Number.isInteger(Number(piecesPerCarton))
+        && Number(piecesPerCarton)>0
+}
+
 exports.uploadImage=async(req,res)=>{
     if(!req.file){
         return res.status(400).json({message:"Select an image to upload"})
@@ -36,6 +49,9 @@ exports.uploadImage=async(req,res)=>{
 
 exports.create=async(req,res)=>{
     try {
+        if(!isValidCartonConfiguration(req.body.cartonPrice,req.body.piecesPerCarton)){
+            return res.status(400).json({message:"Enter a valid carton price and pieces per carton"})
+        }
         const created=new Product(req.body)
         await created.save()
         res.status(201).json(created)
@@ -120,7 +136,30 @@ exports.getById=async(req,res)=>{
 exports.updateById=async(req,res)=>{
     try {
         const {id}=req.params
-        const updated=await Product.findByIdAndUpdate(id,req.body,{new:true})
+        let cartonPrice=req.body.cartonPrice
+        let piecesPerCarton=req.body.piecesPerCarton
+        if(
+            !Object.prototype.hasOwnProperty.call(req.body,"cartonPrice")
+            || !Object.prototype.hasOwnProperty.call(req.body,"piecesPerCarton")
+        ){
+            const existing=await Product.findById(id).select("cartonPrice piecesPerCarton")
+            if(!existing){
+                return res.status(404).json({message:"Product not found"})
+            }
+            if(!Object.prototype.hasOwnProperty.call(req.body,"cartonPrice")){
+                cartonPrice=existing.cartonPrice
+            }
+            if(!Object.prototype.hasOwnProperty.call(req.body,"piecesPerCarton")){
+                piecesPerCarton=existing.piecesPerCarton
+            }
+        }
+        if(!isValidCartonConfiguration(cartonPrice,piecesPerCarton)){
+            return res.status(400).json({message:"Enter a valid carton price and pieces per carton"})
+        }
+        const updated=await Product.findByIdAndUpdate(id,req.body,{new:true,runValidators:true})
+        if(!updated){
+            return res.status(404).json({message:"Product not found"})
+        }
         res.status(200).json(updated)
     } catch (error) {
         console.log(error);

@@ -1,6 +1,6 @@
 import { axiosi } from "../../config/axios";
 import { fetchCachedGet } from "../../config/apiQuery";
-import { queryClient } from "../../config/queryClient";
+import { API_QUERY_STALE_TIME, queryClient } from "../../config/queryClient";
 
 export const addProduct=async(data)=>{
     try {
@@ -59,6 +59,7 @@ export const fetchProductById=async(id)=>{
         // 1. Check if the product is already available in the caching system (catalog cache)
         const queries = queryClient.getQueryCache().findAll({ queryKey: ['api', 'products'] })
         for (const query of queries) {
+            if(query.isStaleByTime(API_QUERY_STALE_TIME)) continue
             const data = query.state.data?.data || query.state.data
             if (Array.isArray(data)) {
                 const found = data.find((product) => product && (product._id === id || product.id === id))

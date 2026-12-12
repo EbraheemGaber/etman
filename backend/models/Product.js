@@ -14,6 +14,20 @@ const productSchema= new Schema({
         type:Number,
         required:true
     },
+    cartonPrice:{
+        type:Number,
+        min:0,
+        default:null
+    },
+    piecesPerCarton:{
+        type:Number,
+        min:1,
+        validate:{
+            validator:Number.isInteger,
+            message:"Pieces per carton must be a whole number"
+        },
+        default:null
+    },
     priceIsEstimate:{
         type:Boolean,
         default:false

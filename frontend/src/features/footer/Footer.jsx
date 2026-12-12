@@ -1,96 +1,144 @@
-import { Box, IconButton, TextField, Typography, useMediaQuery, useTheme } from '@mui/material'
-import { Stack } from '@mui/material'
 import React from 'react'
-import { QRCodePng, appStorePng, googlePlayPng ,facebookPng,instagramPng,twitterPng,linkedinPng} from '../../assets'
-import SendIcon from '@mui/icons-material/Send';
-import { MotionConfig, motion } from 'framer-motion';
-import { Link } from 'react-router-dom';
+import { Box, Stack, Typography } from '@mui/material'
+import LocationOnOutlinedIcon from '@mui/icons-material/LocationOnOutlined'
+import PhoneIphoneOutlinedIcon from '@mui/icons-material/PhoneIphoneOutlined'
+import AccessTimeOutlinedIcon from '@mui/icons-material/AccessTimeOutlined'
+import { Link } from 'react-router-dom'
 
+const footerTextColor='#fdf0d5'
 
+const FooterHeading=({children})=>(
+  <Typography component="h2" variant="h6" fontWeight={700} mb={1} sx={{color:footerTextColor}}>
+    {children}
+  </Typography>
+)
 
-export const Footer = () => {
+const ContactLine=({icon,children})=>(
+  <Stack direction="row" spacing={1} alignItems="flex-start">
+    <Box sx={{color:footerTextColor,display:'flex',pt:0.25}}>{icon}</Box>
+    <Box component="div" sx={{color:footerTextColor,typography:'body2',lineHeight:1.9}}>
+      {children}
+    </Box>
+  </Stack>
+)
 
-    const theme=useTheme()
-    const is700=useMediaQuery(theme.breakpoints.down(700))
-
-    const labelStyles={
-        fontWeight:300,
-        cursor:'pointer'
-    }
+export const Footer=()=>{
+  const mainLinks=[
+    'الرئيسية',
+    'من نحن',
+    'عملائنا',
+    'آخر الأخبار',
+    'الأسئلة المتكررة',
+    'سياسة الاستخدام',
+    'اتصل بنا'
+  ]
 
   return (
-    <Stack sx={{backgroundColor:"#b71c1c",paddingTop:"2rem",paddingLeft:is700?"1rem":"3rem",paddingRight:is700?"1rem":"3rem",paddingBottom:"1rem",rowGap:"2rem",color:"common.white",justifyContent:"space-around"}}>
+    <Stack
+      component="footer"
+      dir="rtl"
+      lang="ar"
+      sx={{
+        backgroundColor:'#7f1428',
+        color:footerTextColor,
+        px:{xs:2,md:4},
+        py:{xs:4,md:5},
+        rowGap:3
+      }}
+    >
+      <Stack
+        direction={{xs:'column',md:'row'}}
+        spacing={{xs:4,md:5}}
+        justifyContent="space-between"
+        alignItems="flex-start"
+      >
+        <Stack spacing={1.5} flex={1} minWidth={0}>
+          <Box
+            component={Link}
+            to="/"
+            aria-label="الصفحة الرئيسية - عتمان جروب"
+            sx={{display:'inline-flex',width:'fit-content'}}
+          >
+            <Box
+              component="img"
+              src="/images/etman-logo-cream.png"
+              alt="عتمان جروب"
+              sx={{width:{xs:180,md:205},height:70,objectFit:'contain',objectPosition:'right'}}
+            />
+          </Box>
+          <Typography variant="body2" sx={{color:footerTextColor,lineHeight:2}}>
+            عتمان جروب هي شركة محلية أسسها وأدارها السيد حسن عتمان منذ عام 1967.
+            بدأت رحلة السيد عتمان نحو النجاح بفضل تطور شركته من خلال إنتاج أول
+            شريط من البولي بروبلين وشرائط الزينة لعرضها في السوق المصرية في ذلك الوقت.
+          </Typography>
+          <Typography
+            component="span"
+            variant="body2"
+            fontWeight={700}
+            sx={{color:footerTextColor,cursor:'pointer',width:'fit-content'}}
+          >
+            اقرأ المزيد
+          </Typography>
+        </Stack>
 
-            {/* upper */}
-            <Stack flexDirection={'row'} rowGap={'.5rem'} justifyContent={is700?"":'space-around'} flexWrap={'wrap'}>
-
-                <Stack rowGap={'.65rem'} padding={'.65rem'}>
-                    <Typography variant='h6' fontSize={'1.5rem'}>{'Exclusive'}</Typography>
-                    <Typography variant='h6'>{'Subscribe'}</Typography>
-                    <Typography sx={labelStyles}>{'Get 10% off your first order'}</Typography>
-                    <TextField size="small" placeholder={'Enter your email'} sx={{border:'1px solid white',borderRadius:"6px",'& input::placeholder':{color:'white',opacity:.75}}} InputProps={{endAdornment:<IconButton><SendIcon sx={{color:"common.white"}}/></IconButton>,style:{color:"whitesmoke"}}}/>
-                </Stack>
-
-                <Stack rowGap={'.65rem'} padding={'.65rem'}>
-                    <Typography variant='h6'>{'Support'}</Typography>
-                    <Typography sx={labelStyles}>11th Main Street, Dhaka,  DH 1515, California.</Typography>
-                    <Typography sx={labelStyles}>exclusive@gmail.com</Typography>
-                    <Typography sx={labelStyles}>+88015-88888-9999</Typography>
-                </Stack>
-
-                <Stack rowGap={'.65rem'} padding={'.65rem'}>
-                    <Typography  variant='h6'>{'Account'}</Typography>
-                    <Typography sx={labelStyles}>{'My Account'}</Typography>
-                    <Typography sx={labelStyles}>{'Login / Register'}</Typography>
-                    <Typography sx={labelStyles}>{'Cart'}</Typography>
-                    <Typography sx={labelStyles}>{'Wishlist'}</Typography>
-                    <Typography sx={labelStyles}>{'Shop'}</Typography>
-                </Stack>
-
-                <Stack rowGap={'.65rem'} padding={'.65rem'}>
-                    <Typography  variant='h6'>{'Quick Links'}</Typography>
-                    <Typography sx={labelStyles}>{'Privacy Policy'}</Typography>
-                    <Typography sx={labelStyles}>{'Terms Of Use'}</Typography>
-                    <Typography sx={labelStyles}>{'FAQ'}</Typography>
-                    <Typography sx={labelStyles}>{'Contact'}</Typography>
-                </Stack>
-
-                <Stack rowGap={'.65rem'} padding={'.65rem'}>
-                    <Typography  variant='h6'>{'Download App'}</Typography>
-                    <Typography sx={{...labelStyles,color:"graytext",fontWeight:500}}>{'Save $3 with App New User Only'}</Typography>
-                    <Stack flexDirection={'row'} columnGap={'.5rem'}>
-
-                        <Box width={'80px'} height={"80px"}>
-                            <img src={QRCodePng} height={'100%'} width={'100%'} style={{objectFit:'contain'}} alt="QR Code"/>
-                        </Box>
-
-                        <Stack justifyContent={'space-around'}>
-                            <Stack>
-                                <img style={{width:"100%",height:"100%",cursor:"pointer"}} src={googlePlayPng} alt="GooglePlay" />
-                            </Stack>
-                            <Stack>
-                                <img style={{width:"100%",height:'100%',cursor:"pointer"}} src={appStorePng} alt="AppStore" />
-                            </Stack>
-                        </Stack>
-                    </Stack>
-
-                    <Stack mt={.6} flexDirection={'row'} columnGap={'2rem'}>
-                        <MotionConfig whileHover={{scale:1.1}} whileTap={{scale:1}}>
-                            <motion.img style={{cursor:"pointer"}} src={facebookPng} alt="Facebook" />
-                            <motion.img style={{cursor:"pointer"}} src={twitterPng} alt="Twitter" />
-                            <motion.img style={{cursor:"pointer"}} src={instagramPng} alt="Instagram" />
-                            <motion.img style={{cursor:"pointer"}} src={linkedinPng} alt="Linkedin" />
-                        </MotionConfig>
-                    </Stack>
-                </Stack>
-
+        <Stack spacing={1.5} flex={1} minWidth={0}>
+          <FooterHeading>المقر الرئيسي</FooterHeading>
+          <ContactLine icon={<LocationOnOutlinedIcon fontSize="small"/>}>
+            14 شارع خليل بك، متفرع من شارع إسماعيل صبري، الجمرك، الإسكندرية، مصر
+          </ContactLine>
+          <ContactLine icon={<PhoneIphoneOutlinedIcon fontSize="small"/>}>
+            <Stack spacing={0.25}>
+              <Box component="a" href="tel:+201006180117" sx={{color:'inherit',textDecoration:'none',direction:'ltr'}}>
+                +2 0100 618 0117
+              </Box>
+              <Box component="a" href="tel:+203486731" sx={{color:'inherit',textDecoration:'none',direction:'ltr'}}>
+                +203 48 67 31
+              </Box>
+              <Box component="a" href="tel:+2034815941" sx={{color:'inherit',textDecoration:'none',direction:'ltr'}}>
+                +203 48 15 941
+              </Box>
             </Stack>
-
-            {/* lower */}
-            <Stack alignSelf={"center"}>
-                <Typography sx={{color:'rgba(255,255,255,.75)'}}>&copy; Mern Store {new Date().getFullYear()}. All right reserved</Typography>
+          </ContactLine>
+          <ContactLine icon={<AccessTimeOutlinedIcon fontSize="small"/>}>
+            <Stack spacing={0.25}>
+              <Typography variant="body2" fontWeight={700} sx={{color:footerTextColor}}>
+                مواعيد العمل
+              </Typography>
+              <Typography variant="body2" sx={{color:footerTextColor}}>
+                طوال أيام الأسبوع، من 9 صباحًا وحتى 9 مساءً
+              </Typography>
             </Stack>
+          </ContactLine>
+        </Stack>
 
+        <Stack spacing={0.75} flex={0.65} minWidth={0}>
+          <FooterHeading>القائمة الرئيسية</FooterHeading>
+          {mainLinks.map((label,index)=>(
+            <Typography
+              key={label}
+              component={index===0?Link:'span'}
+              to={index===0?'/':undefined}
+              variant="body2"
+              sx={{
+                color:footerTextColor,
+                py:0.4,
+                borderBottom:index<mainLinks.length-1?'1px dotted rgba(253,240,213,.35)':'none',
+                textDecoration:'none'
+              }}
+            >
+              {label}
+            </Typography>
+          ))}
+        </Stack>
+      </Stack>
+
+      <Typography
+        variant="body2"
+        textAlign="center"
+        sx={{color:footerTextColor}}
+      >
+        © عتمان جروب {new Date().getFullYear()} - جميع الحقوق محفوظة
+      </Typography>
     </Stack>
   )
 }

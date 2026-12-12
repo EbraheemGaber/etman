@@ -5,7 +5,6 @@ import {
   Box,
   Card,
   CardContent,
-  CircularProgress,
   Grid,
   Stack,
   Typography
@@ -14,6 +13,7 @@ import ShoppingBagOutlinedIcon from '@mui/icons-material/ShoppingBagOutlined'
 import PaidOutlinedIcon from '@mui/icons-material/PaidOutlined'
 import CalendarMonthOutlinedIcon from '@mui/icons-material/CalendarMonthOutlined'
 import Inventory2OutlinedIcon from '@mui/icons-material/Inventory2Outlined'
+import { DashboardSkeleton } from '../../../components/LoadingSkeletons'
 import {
   BarElement,
   CategoryScale,
@@ -31,8 +31,8 @@ import { getAllSalesRequests } from '../../sales/SalesApi'
 
 ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, BarElement, Filler, Tooltip, Legend)
 
-const primaryRed='#c62828'
-const mutedRed='#ef5350'
+const primaryRed='#b21e35'
+const mutedRed='#c63a4f'
 const formatNumber=(value)=>Number(value || 0).toLocaleString(undefined,{maximumFractionDigits:2})
 const formatCompact=(value)=>Number(value || 0).toLocaleString(undefined,{notation:'compact',maximumFractionDigits:1})
 const chartGrid='#f0f0f2'
@@ -96,7 +96,7 @@ const createLineOptions=(formatValue)=>({
   plugins:{
     legend:{display:false},
     tooltip:{
-      backgroundColor:'#29232b',
+      backgroundColor:'#003049',
       padding:10,
       displayColors:false,
       callbacks:{label:(context)=>formatValue(context.parsed.y)}
@@ -106,13 +106,13 @@ const createLineOptions=(formatValue)=>({
     x:{
       grid:{display:false},
       border:{display:false},
-      ticks:{color:'#85858e',maxRotation:0,autoSkip:true,maxTicksLimit:6}
+      ticks:{color:'#003049',maxRotation:0,autoSkip:true,maxTicksLimit:6}
     },
     y:{
       beginAtZero:true,
       border:{display:false,dash:[3,5]},
       grid:{color:chartGrid,drawTicks:false},
-      ticks:{color:'#92929b',padding:8,maxTicksLimit:4,callback:(value)=>formatValue(value)}
+      ticks:{color:'#003049',padding:8,maxTicksLimit:4,callback:(value)=>formatValue(value)}
     }
   }
 })
@@ -134,7 +134,7 @@ const MetricCard=({label,value,detail,Icon,accent=primaryRed})=>(
       <Stack direction="row" justifyContent="space-between" alignItems="flex-start" spacing={2}>
         <Box sx={{minWidth:0}}>
           <Typography variant="body2" color="text.secondary" fontWeight={500}>{label}</Typography>
-          <Typography variant="h4" fontWeight={700} sx={{mt:1,color:'#29232b',fontSize:{xs:'1.55rem',sm:'1.85rem'}}}>
+          <Typography variant="h4" fontWeight={700} sx={{mt:1,color:'#003049',fontSize:{xs:'1.55rem',sm:'1.85rem'}}}>
             {value}
           </Typography>
           <Typography variant="caption" color="text.secondary" sx={{display:'block',mt:0.75}}>{detail}</Typography>
@@ -147,7 +147,7 @@ const MetricCard=({label,value,detail,Icon,accent=primaryRed})=>(
           display:'grid',
           placeItems:'center',
           color:accent,
-          bgcolor:accent==='#c62828'?'#ffebee':'#fff0f0'
+          bgcolor:accent==='#b21e35'?'#fbe8eb':'#fdf1f3'
         }}>
           <Icon fontSize="small"/>
         </Box>
@@ -164,7 +164,7 @@ const MonthlyLineChart=({title,monthly,valueKey,formatValue,accent=primaryRed})=
       label:title,
       data:data.map((entry)=>Number(entry[valueKey]) || 0),
       borderColor:accent,
-      backgroundColor:'rgba(198,40,40,.10)',
+      backgroundColor:'rgba(178,30,53,.10)',
       borderWidth:2.5,
       fill:true,
       tension:.35,
@@ -238,8 +238,8 @@ const TopProductsCard=({products})=>{
       const dataset=chart.data.datasets[0]
       const meta=chart.getDatasetMeta(0)
       ctx.save()
-      ctx.font='600 11px Poppins, sans-serif'
-      ctx.fillStyle='#5f5f68'
+      ctx.font='600 11px Inter, Cairo, sans-serif'
+      ctx.fillStyle='#003049'
       ctx.textAlign='left'
       ctx.textBaseline='middle'
       meta.data.forEach((bar,index)=>{
@@ -256,7 +256,7 @@ const TopProductsCard=({products})=>{
     plugins:{
       legend:{display:false},
       tooltip:{
-        backgroundColor:'#29232b',
+        backgroundColor:'#003049',
         padding:10,
         displayColors:false,
         callbacks:{
@@ -271,13 +271,13 @@ const TopProductsCard=({products})=>{
         suggestedMax:Math.max(...products.map((product)=>Number(product.quantity)||0),1)*1.2,
         border:{display:false},
         grid:{color:chartGrid,drawTicks:false},
-        ticks:{color:'#92929b',padding:6,precision:0}
+        ticks:{color:'#003049',padding:6,precision:0}
       },
       y:{
         border:{display:false},
         grid:{display:false},
         ticks:{
-          color:'#5f5f68',
+          color:'#003049',
           padding:8,
           callback(value){
             const label=this.getLabelForValue(value)
@@ -314,7 +314,7 @@ const TopProductsCard=({products})=>{
                 src={topProduct.thumbnail}
                 variant="rounded"
                 alt={topProduct.title}
-                sx={{width:42,height:42,bgcolor:'#ffebee',border:'1px solid #f3d9d9'}}
+                sx={{width:42,height:42,bgcolor:'#fbe8eb',border:'1px solid #f2dce0'}}
               >
                 <Inventory2OutlinedIcon fontSize="small" sx={{color:primaryRed}}/>
               </Avatar>
@@ -356,7 +356,7 @@ const RequestBreakdownChart=({title,subtitle,entries,entityLabel})=>{
     datasets:[{
       label:'Requests',
       data:entries.map((entry)=>Number(entry.requests) || 0),
-      backgroundColor:['#c62828','#d84343','#e65a5a','#ef7777','#f59a9a','#f7b2b2','#f9caca','#fbdede','#fceaea','#fdf1f1'],
+      backgroundColor:['#b21e35','#c63a4f','#d85265','#e16f7e','#e98e9a','#efaab3','#f4c0c6','#f7d2d7','#fae2e5','#fdf1f3'],
       borderRadius:6,
       borderSkipped:false,
       barThickness:18,
@@ -371,7 +371,7 @@ const RequestBreakdownChart=({title,subtitle,entries,entityLabel})=>{
     plugins:{
       legend:{display:false},
       tooltip:{
-        backgroundColor:'#29232b',
+        backgroundColor:'#003049',
         padding:10,
         displayColors:false,
         callbacks:{
@@ -392,13 +392,13 @@ const RequestBreakdownChart=({title,subtitle,entries,entityLabel})=>{
         beginAtZero:true,
         border:{display:false},
         grid:{color:chartGrid,drawTicks:false},
-        ticks:{color:'#92929b',padding:6,precision:0}
+        ticks:{color:'#003049',padding:6,precision:0}
       },
       y:{
         border:{display:false},
         grid:{display:false},
         ticks:{
-          color:'#5f5f68',
+          color:'#003049',
           padding:8,
           callback(value){
             const label=this.getLabelForValue(value)
@@ -482,7 +482,7 @@ export const AdminStatistics=()=>{
             <Typography variant="overline" sx={{color:primaryRed,fontWeight:700,letterSpacing:'.12em'}}>
               ADMIN ANALYTICS
             </Typography>
-            <Typography variant="h4" fontWeight={700} sx={{color:'#29232b',mt:.25}}>
+            <Typography variant="h4" fontWeight={700} sx={{color:'#003049',mt:.25}}>
               Order statistics
             </Typography>
             <Typography variant="body2" color="text.secondary" sx={{mt:.75}}>
@@ -499,7 +499,7 @@ export const AdminStatistics=()=>{
 
         {error && <Alert severity="error">{error}</Alert>}
         {loading ? (
-          <Stack alignItems="center" py={10}><CircularProgress sx={{color:primaryRed}}/></Stack>
+          <DashboardSkeleton/>
         ) : statistics || salesStatistics ? (
           <>
             <Grid container spacing={2}>
@@ -526,7 +526,7 @@ export const AdminStatistics=()=>{
                   value={formatNumber(latestMonth?.orders)}
                   detail={latestMonthLabel}
                   Icon={CalendarMonthOutlinedIcon}
-                  accent="#d84343"
+                  accent="#c63a4f"
                 />
               </Grid>}
               {statistics && <Grid item xs={12} sm={6} lg={3}>
@@ -535,7 +535,7 @@ export const AdminStatistics=()=>{
                   value={currencyFormat(latestMonth?.revenue)}
                   detail={latestMonthLabel}
                   Icon={PaidOutlinedIcon}
-                  accent="#ef5350"
+                  accent="#c63a4f"
                 />
               </Grid>}
               {salesStatistics && <Grid item xs={12} sm={6} lg={3}>
@@ -555,7 +555,7 @@ export const AdminStatistics=()=>{
                     ? `${formatNumber(topSalesperson.requests)} requests`
                     : 'No sales requests yet'}
                   Icon={CalendarMonthOutlinedIcon}
-                  accent="#d84343"
+                  accent="#c63a4f"
                 />
               </Grid>}
             </Grid>
